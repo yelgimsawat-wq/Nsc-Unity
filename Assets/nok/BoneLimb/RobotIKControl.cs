@@ -29,6 +29,9 @@ namespace Nsc.BoneLimb
         [Tooltip("ลำดับ = LimbSlot: แขนซ้าย, แขนขวา, ขาซ้าย, ขาขวา")]
         [SerializeField] private IKLimb[] limbs = new IKLimb[4];
         [SerializeField] private GameObject model;
+        // คัตซีนประกอบร่าง (AssemblyCutscene) อ่านกระดูกแขนขา/โมเดลจากตรงนี้
+        public IKLimb[] Limbs => limbs;
+        public GameObject Model => model;
         [SerializeField] private Camera cam;
         [SerializeField] private OrbitCamera orbit = new OrbitCamera();
 

@@ -50,6 +50,9 @@ namespace Nsc.Match
         /// <summary>ยิงบนทุกเครื่องเมื่อรายชื่อหรือการจองเปลี่ยน (UI ใช้ refresh)</summary>
         public event Action AssignmentsChanged;
 
+        /// <summary>ยิงบนทุกเครื่องเมื่อคัตซีนก่อนเริ่มแมตช์เริ่มเล่น (UI เลือกชิ้นส่วนใช้ซ่อนตัวเอง)</summary>
+        public event Action IntroStarted;
+
         public int PlayerCount => players.Count;
         public SelectionPlayer GetPlayer(int index) => players[index];
         public int MaxPlayersPerRobot => maxPlayersPerRobot;
@@ -393,10 +396,35 @@ namespace Nsc.Match
                 return;
             }
 
+            if (introRunning) return; // กด Start ซ้ำระหว่างคัตซีน
+
             foreach (LimbAssignment assignment in assignments) GiveOwnership(assignment);
 
-            if (session != null) session.ServerBeginPlaying();
+            // ฉากที่มีหุ่น IK: ทุกเครื่องเล่นคัตซีนประกอบร่างก่อน แล้วค่อยเข้าเฟส Playing
+            float intro = Nsc.Cinematics.AssemblyCutscene.Duration();
+            if (intro > 0f)
+            {
+                introRunning = true;
+                PlayIntroRpc();
+                Invoke(nameof(BeginAfterIntro), intro);
+            }
+            else if (session != null) session.ServerBeginPlaying();
             Debug.Log("[LimbSelection] Game started — ownership transferred.");
+        }
+
+        private bool introRunning;
+
+        private void BeginAfterIntro()
+        {
+            introRunning = false;
+            if (session != null) session.ServerBeginPlaying();
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void PlayIntroRpc()
+        {
+            IntroStarted?.Invoke();
+            Nsc.Cinematics.AssemblyCutscene.Play();
         }
 
         // ================================================================

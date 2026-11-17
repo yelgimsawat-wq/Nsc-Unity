@@ -90,6 +90,12 @@ namespace Nsc.Feel
         [Tooltip("pitch ต่ำ = ของใหญ่ผ่าลม (วืดเสียงสูงฟังเป็นไม้เล็ก)")]
         public Vector2 swingPitch = new Vector2(0.5f, 0.65f);
 
+        [Header("คัตซีนประกอบร่าง (AssemblyCutscene)")]
+        [Tooltip("ลมตอนดิ่งจากฟ้า — วนลูป")]
+        public AudioClip cutsceneWind;
+        [Tooltip("พื้นสะเทือน/หินร่วงหลังกระแทกพื้น — จางลงเองใน ~2 วิ")]
+        public AudioClip cutsceneRumble;
+
         [Header("เสียง 3D")]
         [Tooltip("ระยะที่ยังดังเต็ม (เมตร) — ของยักษ์ต้องได้ยินจากไกล")]
         public float audioMinDistance = 30f;

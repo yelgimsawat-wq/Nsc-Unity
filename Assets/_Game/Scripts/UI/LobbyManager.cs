@@ -166,6 +166,7 @@ public class LobbyManager : MonoBehaviour
         binder = LimbControlBinder.Current;
 
         if (selection != null) selection.AssignmentsChanged += RefreshAllButtonUI;
+        if (selection != null) selection.IntroStarted += HidePanelForIntro;
         if (session != null) session.PhaseChanged += OnPhaseChanged;
         if (binder != null) binder.Bound += OnLocalLimbBound;
 
@@ -195,6 +196,7 @@ public class LobbyManager : MonoBehaviour
         if (Instance == this) Instance = null;
 
         if (selection != null) selection.AssignmentsChanged -= RefreshAllButtonUI;
+        if (selection != null) selection.IntroStarted -= HidePanelForIntro;
         if (session != null) session.PhaseChanged -= OnPhaseChanged;
         if (binder != null) binder.Bound -= OnLocalLimbBound;
 
@@ -228,6 +230,12 @@ public class LobbyManager : MonoBehaviour
         if (selection == null || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
         if (startButton != null) startButton.interactable = false;
         selection.RequestStartRpc();
+    }
+
+    // คัตซีนประกอบร่างเล่นก่อนเฟส Playing — หน้าเลือกชิ้นส่วนต้องหลบก่อน ไม่งั้นบังคัตซีน
+    private void HidePanelForIntro()
+    {
+        if (selectionPanel != null) SetVisibleAnimated(selectionPanel, false);
     }
 
     private void OnPhaseChanged(MatchPhase phase)
