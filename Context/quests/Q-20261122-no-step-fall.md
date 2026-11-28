@@ -1,0 +1,9 @@
+### 2026-11-22 — Q-20261122-no-step-fall — ตัดกฎล้มเมื่อสองเท้ายกพร้อมกัน แทนด้วย "อีกข้างยังลอย = ยกไม่ได้" (หุ่น IK)
+- Status: waiting
+- Owner: Claude Code (Opus 5.5) / session 7dac68ac-01f1-4873-8871-3b113a0a51d2 — ผู้ใช้สั่ง 2026-11-22 "ตัดระบบล้มถ้าเดินไม่พร้อมกันออก"
+- Goal: คนคุมขาสองคนก้าวไม่ประสานกันแล้วหุ่นไม่ล้มเอง — ล้มได้จากแรงภายนอกเท่านั้น (บอส/ไคจู/ถีบกระเด็น/ปุ่มทดสอบ B). ผู้ใช้สั่งเพิ่ม 2026-11-22: "ถ้าอีกข้างไม่วางขา ก็จะยกไม่ได้" — กดยก/ถีบจากพื้นตอนอีกเท้ายังลอย = ไม่ขึ้น กดค้างไว้ อีกเท้าลงแล้วก้าวต่อเอง
+- Files: Assets/nok/BoneLimb/RobotIKControl.cs (เฉพาะส่วนกฎล้ม: field fallRules, EvaluateFall, จุดเรียกใน FixedUpdate, fallRules.Reset ตอนลุก + OtherFootDown ใหม่ และเงื่อนไขเริ่มยกใน DriveLeg/DriveKick)
+- Context: ไฟล์นี้อยู่ใน Files ของ Q-20261113-sync-moves (owner เดียวกัน, คนละส่วน) และ Q-20261113-solo-duo-play (ยังไม่มี owner, ส่วนแขนขาที่ไม่มีคนคุม) — ไม่ทับส่วนที่แก้. FallRules.cs (หุ่นเดิม) ไม่แตะ ยังใช้กับหุ่นเดิมและ unit test
+- Validation: 2026-11-22 ลบ EvaluateFall + field fallRules + การเรียก + Reset; คอมไพล์ Assembly-CSharp ด้วย dotnet build (อ้างอิง Library/ScriptAssemblies) ไม่มี error จาก RobotIKControl (error 2 ตัวที่เหลือมาจาก .csproj เก่าที่ยังไม่รวมไฟล์ AssemblyCutscene — ไม่เกี่ยวกับงานนี้). ยังไม่ได้ตรวจ: คอมไพล์ใน Unity Editor (MCP ยังต่อไม่ติดหลังเปิด Unity ใหม่), ลองเล่นจริงยกสองเท้าพร้อมกัน
+  - 2026-11-22 รอบ 2: เพิ่ม OtherFootDown(i) = ขาอื่นที่ติดตัวไม่ลอย (airborne จากเป้าที่ซิงก์ หรือ Lifted ที่เครื่องนี้) → ใช้กั้นตอนเริ่มก้าว (DriveLeg) และถีบจากพื้น (DriveKick; ถีบกลางก้าวยังได้). ตรวจ: dotnet build ไม่มี error จาก RobotIKControl (2 error เดิมจาก .csproj เก่า). ข้อจำกัด: สองคนกดเฟรมเดียวกันคนละเครื่อง ยกได้ทั้งคู่ชั่วครู่ (ไม่ล้มแล้ว)
+- Next action: ผู้ใช้ลองเล่นใน Unity — ข้างหนึ่งยกอยู่ อีกข้างกดยกไม่ขึ้นจนกว่าเท้าแรกลง; บอสตี/ปุ่ม B ยังล้มได้

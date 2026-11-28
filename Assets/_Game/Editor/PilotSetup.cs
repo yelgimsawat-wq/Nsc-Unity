@@ -77,10 +77,12 @@ public static class PilotSetup
             box.transform.localScale = Vector3.one * 0.8f;
             box.AddComponent<Rigidbody>().mass = 0.5f;
         }
+        // หลุมดำพาไปด่านบอส: กด Enter แล้วโผล่ใต้เท้านักบิน (BlackHolePortal วาดตัวเองตอนเล่น)
+        new GameObject("BlackHole", typeof(BlackHolePortal));
         var pilot = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         pilot.transform.position = Vector3.up * 0.05f;
         var cam = Camera.main;
-        cam.transform.position = new Vector3(0f, 4.5f, -8f);
+        cam.transform.position = new Vector3(0f, 7.3f, -3.6f);   // ตรงกับ offset ของ PilotFollowCamera
         cam.gameObject.AddComponent<PilotFollowCamera>();
         var so = new SerializedObject(cam.GetComponent<PilotFollowCamera>());
         so.FindProperty("target").objectReferenceValue = pilot.GetComponent<PilotRagdoll>();

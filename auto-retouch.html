@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Retouch Studio — ระบบรีทัชภาพอัตโนมัติ (Lightroom Preset)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #181b22;
+      --panel-2: #222631;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --border: #2e3444;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
+    .badge { background: rgba(59,130,246,0.18); color: #60a5fa; font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    button, .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover { background: #2d3342; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.success { background: var(--success); border-color: var(--success); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* Main Workspace */
+    .workspace {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      background: rgba(24,27,34,0.6);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .dropzone.dragover, .dropzone:hover {
+      border-color: var(--accent);
+      background: rgba(59,130,246,0.06);
+    }
+    .dropzone h2 { font-size: 1.2rem; margin-bottom: 6px; }
+    .dropzone p { color: var(--muted); font-size: 0.9rem; }
+
+    .preview-container {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+    .preview-toolbar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .canvas-wrap {
+      position: relative;
+      max-height: 62vh;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #090a0d;
+      border-radius: 10px;
+      overflow: hidden;
+      padding: 8px;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 58vh;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    /* Thumbnails Grid */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .thumb-card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb-card.active { border-color: var(--accent); }
+    .thumb-card img { width: 100%; height: 110px; object-fit: cover; background: #000; }
+    .thumb-info {
+      padding: 8px;
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .thumb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+
+    /* Sidebar Controls */
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .control-group {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slider-row { display: flex; flex-direction: column; gap: 4px; }
+    .slider-header { display: flex; justify-content: space-between; font-size: 0.82rem; }
+    .slider-header span:last-child { color: #60a5fa; font-weight: 600; font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>✨ Auto Retouch Studio</span>
+    <span class="badge">Lightroom Preset ของคุณ</span>
+  </div>
+  <div class="actions">
+    <input type="file" id="fileInput" multiple accept="image/*" style="display:none">
+    <button onclick="document.getElementById('fileInput').click()">📁 เลือกรูปภาพ (หลายรูปได้)</button>
+    <button onclick="resetToYourPreset()">🔄 คืนค่า Preset ต้นฉบับ</button>
+    <button id="downloadCurrentBtn" class="primary" onclick="downloadCurrent()" disabled>⬇️ โหลดรูปนี้</button>
+    <button id="downloadAllBtn" class="success" onclick="downloadAllZip()" disabled>📦 โหลดทั้งหมด (.ZIP)</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="workspace">
+    <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+      <h2>ลากรูปภาพมาวางที่นี่ หรือคลิกเพื่อเลือกรูป</h2>
+      <p>รองรับการอัปโหลดทีละหลายรูป — ระบบจะรีทัชตามค่า Lightroom ทั้ง 7 หน้าให้อัตโนมัติทันที</p>
+    </div>
+
+    <div id="previewContainer" class="preview-container">
+      <div class="preview-toolbar">
+        <div>
+          <strong id="currentFileName">ตัวอย่างภาพ</strong>
+          <span id="statusText" class="status-bar" style="margin-left:10px;"></span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="compareBtn"
+            onmousedown="setShowOriginal(true)"
+            onmouseup="setShowOriginal(false)"
+            onmouseleave="setShowOriginal(false)"
+            ontouchstart="setShowOriginal(true)"
+            ontouchend="setShowOriginal(false)">
+            👁️ กดค้างเพื่อดูภาพก่อนแต่ง (Before)
+          </button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="mainCanvas"></canvas>
+      </div>
+    </div>
+
+    <div id="gallery" class="gallery"></div>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <div class="section-title">
+        <span>ความแรงรวม (Master Intensity)</span>
+      </div>
+      <div class="control-group">
+        <div class="slider-row">
+          <div class="slider-header"><span>ระดับการรีทัชอัตโนมัติ</span><span id="val_strength">100%</span></div>
+          <input type="range" id="strength" min="0" max="150" value="100" oninput="onParamChange()">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span>1. แสง (Light)</span></div>
+      <div class="control-group">
+        <div class="slider-row">
+          <div class="slider-header"><span>การรับแสง (Exposure)</span><span id="val_exposure">+0.69</span></div>
+          <input type="range" id="exposure" min="-2" max="2" step="0.01" value="0.69" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>คอนทราสต์ (Contrast)</span><span id="val_contrast">+26</span></div>
+          <input type="range" id="contrast" min="-100" max="100" value="26" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ไฮไลต์ (Highlights)</span><span id="val_highlights">-45</span></div>
+          <input type="range" id="highlights" min="-100" max="100" value="-45" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>เงา (Shadows)</span><span id="val_shadows">-26</span></div>
+          <input type="range" id="shadows" min="-100" max="100" value="-26" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>สีขาว (Whites)</span><span id="val_whites">-14</span></div>
+          <input type="range" id="whites" min="-100" max="100" value="-14" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>สีดำ (Blacks)</span><span id="val_blacks">+8</span></div>
+          <input type="range" id="blacks" min="-100" max="100" value="8" oninput="onParamChange()">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span>2. สี (Color & WB)</span></div>
+      <div class="control-group">
+        <div class="slider-row">
+          <div class="slider-header"><span>อุณหภูมิ (Temp)</span><span id="val_temp">+1</span></div>
+          <input type="range" id="temp" min="-100" max="100" value="1" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>แต้มสี (Tint)</span><span id="val_tint">+6</span></div>
+          <input type="range" id="tint" min="-100" max="100" value="6" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ความสดของสี (Vibrance)</span><span id="val_vibrance">+15</span></div>
+          <input type="range" id="vibrance" min="-100" max="100" value="15" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ความอิ่มของสี (Saturation)</span><span id="val_saturation">+7</span></div>
+          <input type="range" id="saturation" min="-100" max="100" value="7" oninput="onParamChange()">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span>3. มิกซ์สีส้ม — โทนผิว (Orange HSL)</span></div>
+      <div class="control-group">
+        <div class="slider-row">
+          <div class="slider-header"><span>เฉดสีส้ม (Hue)</span><span id="val_orangeHue">-2</span></div>
+          <input type="range" id="orangeHue" min="-100" max="100" value="-2" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ความอิ่มสีส้ม (Sat)</span><span id="val_orangeSat">-5</span></div>
+          <input type="range" id="orangeSat" min="-100" max="100" value="-5" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ความสว่างสีส้ม/ผิว (Lum)</span><span id="val_orangeLum">+32</span></div>
+          <input type="range" id="orangeLum" min="-100" max="100" value="32" oninput="onParamChange()">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span>4. มิกซ์สีเหลือง (Yellow HSL)</span></div>
+      <div class="control-group">
+        <div class="slider-row">
+          <div class="slider-header"><span>เฉดสีเหลือง (Hue)</span><span id="val_yellowHue">-13</span></div>
+          <input type="range" id="yellowHue" min="-100" max="100" value="-13" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ความอิ่มสีเหลือง (Sat)</span><span id="val_yellowSat">+10</span></div>
+          <input type="range" id="yellowSat" min="-100" max="100" value="10" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ความสว่างสีเหลือง (Lum)</span><span id="val_yellowLum">-8</span></div>
+          <input type="range" id="yellowLum" min="-100" max="100" value="-8" oninput="onParamChange()">
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title"><span>5. เอฟเฟ็กต์ & รายละเอียด</span></div>
+      <div class="control-group">
+        <div class="slider-row">
+          <div class="slider-header"><span>ขอบมืด (Vignette)</span><span id="val_vignette">-16</span></div>
+          <input type="range" id="vignette" min="-100" max="100" value="-16" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ความคมชัด (Sharpening)</span><span id="val_sharpen">+32</span></div>
+          <input type="range" id="sharpen" min="0" max="100" value="32" oninput="onParamChange()">
+        </div>
+        <div class="slider-row">
+          <div class="slider-header"><span>ลดจุดรบกวน (Noise Reduction)</span><span id="val_denoise">+20</span></div>
+          <input type="range" id="denoise" min="0" max="100" value="20" oninput="onParamChange()">
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const DEFAULT_PRESET = {
+  strength: 100,
+  exposure: 0.69,
+  contrast: 26,
+  highlights: -45,
+  shadows: -26,
+  whites: -14,
+  blacks: 8,
+  temp: 1,
+  tint: 6,
+  vibrance: 15,
+  saturation: 7,
+  orangeHue: -2,
+  orangeSat: -5,
+  orangeLum: 32,
+  yellowHue: -13,
+  yellowSat: 10,
+  yellowLum: -8,
+  vignette: -16,
+  sharpen: 32,
+  denoise: 20
+};
+
+let images = []; // { name, img, previewDataUrl }
+let activeIndex = -1;
+let showOriginal = false;
+let renderTimer = null;
+
+const fileInput = document.getElementById('fileInput');
+const dropzone = document.getElementById('dropzone');
+const mainCanvas = document.getElementById('mainCanvas');
+const ctx = mainCanvas.getContext('2d', { willReadFrequently: true });
+
+fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+dropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropzone.classList.add('dragover');
+});
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+
+function getParams() {
+  const s = parseFloat(document.getElementById('strength').value) / 100;
+  const val = (id) => parseFloat(document.getElementById(id).value) * s;
+  return {
+    strength: s,
+    exposure: val('exposure'),
+    contrast: val('contrast'),
+    highlights: val('highlights'),
+    shadows: val('shadows'),
+    whites: val('whites'),
+    blacks: val('blacks'),
+    temp: val('temp'),
+    tint: val('tint'),
+    vibrance: val('vibrance'),
+    saturation: val('saturation'),
+    orangeHue: val('orangeHue'),
+    orangeSat: val('orangeSat'),
+    orangeLum: val('orangeLum'),
+    yellowHue: val('yellowHue'),
+    yellowSat: val('yellowSat'),
+    yellowLum: val('yellowLum'),
+    vignette: val('vignette'),
+    sharpen: val('sharpen'),
+    denoise: val('denoise')
+  };
+}
+
+function updateLabels() {
+  const fmt = (v, isFloat = false) => {
+    const num = isFloat ? parseFloat(v).toFixed(2) : Math.round(v);
+    return (v > 0 ? '+' : '') + num;
+  };
+  document.getElementById('val_strength').textContent = document.getElementById('strength').value + '%';
+  document.getElementById('val_exposure').textContent = fmt(document.getElementById('exposure').value, true);
+  ['contrast','highlights','shadows','whites','blacks','temp','tint','vibrance','saturation',
+   'orangeHue','orangeSat','orangeLum','yellowHue','yellowSat','yellowLum','vignette','sharpen','denoise']
+  .forEach(k => {
+    document.getElementById('val_' + k).textContent = fmt(document.getElementById(k).value);
+  });
+}
+
+function resetToYourPreset() {
+  Object.keys(DEFAULT_PRESET).forEach(k => {
+    document.getElementById(k).value = DEFAULT_PRESET[k];
+  });
+  onParamChange();
+}
+
+function onParamChange() {
+  updateLabels();
+  if (activeIndex < 0) return;
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => {
+    renderActiveImage();
+  }, 30);
+}
+
+function setShowOriginal(flag) {
+  showOriginal = flag;
+  if (activeIndex >= 0) renderActiveImage();
+}
+
+async function handleFiles(fileList) {
+  const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+
+  for (const file of files) {
+    const img = await loadImage(file);
+    images.push({ name: file.name, img });
+  }
+
+  document.getElementById('previewContainer').style.display = 'flex';
+  document.getElementById('downloadCurrentBtn').disabled = false;
+  document.getElementById('downloadAllBtn').disabled = false;
+
+  if (activeIndex === -1) activeIndex = 0;
+  renderGallery();
+  selectImage(activeIndex);
+}
+
+function loadImage(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderGallery() {
+  const gallery = document.getElementById('gallery');
+  gallery.innerHTML = '';
+  images.forEach((item, idx) => {
+    const card = document.createElement('div');
+    card.className = 'thumb-card' + (idx === activeIndex ? ' active' : '');
+    card.onclick = () => selectImage(idx);
+
+    const imgEl = document.createElement('img');
+    imgEl.src = item.img.src;
+
+    const info = document.createElement('div');
+    info.className = 'thumb-info';
+    info.innerHTML = `<span class="thumb-name">${item.name}</span><span>#${idx + 1}</span>`;
+
+    card.appendChild(imgEl);
+    card.appendChild(info);
+    gallery.appendChild(card);
+  });
+}
+
+function selectImage(idx) {
+  activeIndex = idx;
+  document.getElementById('currentFileName').textContent = `${images[idx].name} (${idx + 1}/${images.length})`;
+  renderGallery();
+  renderActiveImage();
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+  return [h * 360, s, l];
+}
+
+function hslToRgb(h, s, l) {
+  h = ((h % 360) + 360) % 360 / 360;
+  let r, g, b;
+  if (s === 0) {
+    r = g = b = l;
+  } else {
+    const hue2rgb = (p, q, t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1/6) return p + (q - p) * 6 * t;
+      if (t < 1/2) return q;
+      if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+      return p;
+    };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1/3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1/3);
+  }
+  return [r * 255, g * 255, b * 255];
+}
+
+function angularWeight(hue, center, halfWidth) {
+  let diff = Math.abs(hue - center);
+  if (diff > 180) diff = 360 - diff;
+  if (diff >= halfWidth) return 0;
+  const x = 1 - diff / halfWidth;
+  return x * x * (3 - 2 * x);
+}
+
+function processImageOnCanvas(img, targetCanvas, params, maxPreviewDim = 0) {
+  let w = img.naturalWidth || img.width;
+  let h = img.naturalHeight || img.height;
+  if (maxPreviewDim > 0 && Math.max(w, h) > maxPreviewDim) {
+    const scale = maxPreviewDim / Math.max(w, h);
+    w = Math.round(w * scale);
+    h = Math.round(h * scale);
+  }
+
+  targetCanvas.width = w;
+  targetCanvas.height = h;
+  const c = targetCanvas.getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0, w, h);
+
+  if (showOriginal || params.strength === 0) return;
+
+  const imgData = c.getImageData(0, 0, w, h);
+  const data = imgData.data;
+
+  // Exposure multiplier (Lightroom +0.69 EV tuned for natural highlight roll-off)
+  const expMul = Math.pow(2, params.exposure * 0.65);
+  const contrastFactor = (params.contrast / 100) * 0.45;
+  const highlightsAmt = (params.highlights / 100) * 0.45;
+  const shadowsAmt = (params.shadows / 100) * 0.38;
+  const whitesAmt = (params.whites / 100) * 0.30;
+  const blacksAmt = (params.blacks / 100) * 0.22;
+
+  const tempShift = params.temp * 0.9;
+  const tintShift = params.tint * 0.9;
+  const satAmt = params.saturation / 100;
+  const vibAmt = params.vibrance / 100;
+
+  const vigAmount = (params.vignette / 100) * 0.45; // -16 -> subtle edge darkening
+  const cx = w / 2, cy = h / 2;
+  const maxDist = Math.sqrt(cx * cx + cy * cy);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      let r = data[i], g = data[i + 1], b = data[i + 2];
+
+      // 1. White Balance (Temp +1, Tint +6)
+      r += tempShift + tintShift * 0.5;
+      g -= tintShift * 0.6;
+      b -= tempShift - tintShift * 0.3;
+
+      // Normalize 0..1
+      let rn = Math.min(1, Math.max(0, r / 255));
+      let gn = Math.min(1, Math.max(0, g / 255));
+      let bn = Math.min(1, Math.max(0, b / 255));
+
+      // 2. Exposure with soft knee compression so +0.69 doesn't blow out skin
+      rn = (rn * expMul) / (1 + (expMul - 1) * Math.pow(rn, 2.2) * 0.55);
+      gn = (gn * expMul) / (1 + (expMul - 1) * Math.pow(gn, 2.2) * 0.55);
+      bn = (bn * expMul) / (1 + (expMul - 1) * Math.pow(bn, 2.2) * 0.55);
+
+      // Luminance
+      let lum = 0.299 * rn + 0.587 * gn + 0.114 * bn;
+
+      // 3. Highlights, Shadows, Whites, Blacks
+      const hiMask = Math.pow(lum, 1.6);
+      const shMask = Math.pow(1 - lum, 1.8);
+      const whMask = Math.pow(lum, 3.0);
+      const blMask = Math.pow(1 - lum, 3.2);
+
+      const toneDelta =
+        highlightsAmt * hiMask * 0.5 +
+        shadowsAmt * shMask * 0.45 +
+        whitesAmt * whMask * 0.4 +
+        blacksAmt * blMask * 0.35;
+
+      rn += toneDelta;
+      gn += toneDelta;
+      bn += toneDelta;
+
+      // 4. Contrast S-curve
+      rn = ((rn - 0.5) * (1 + contrastFactor)) + 0.5;
+      gn = ((gn - 0.5) * (1 + contrastFactor)) + 0.5;
+      bn = ((bn - 0.5) * (1 + contrastFactor)) + 0.5;
+
+      r = Math.min(255, Math.max(0, rn * 255));
+      g = Math.min(255, Math.max(0, gn * 255));
+      b = Math.min(255, Math.max(0, bn * 255));
+
+      // 5. HSL Color Mix (Orange & Yellow) + Vibrance & Saturation
+      let [hue, sat, lig] = rgbToHsl(r, g, b);
+
+      // Orange weight (centered around ~24 deg for skin tones)
+      const wOrange = angularWeight(hue, 24, 28) * Math.min(1, sat * 3.2);
+      // Yellow weight (centered around ~52 deg)
+      const wYellow = angularWeight(hue, 54, 28) * Math.min(1, sat * 3.2);
+
+      if (wOrange > 0) {
+        hue += (params.orangeHue * 0.3) * wOrange;
+        sat *= (1 + (params.orangeSat / 100) * 0.8 * wOrange);
+        lig += (params.orangeLum / 100) * 0.22 * wOrange * (1 - lig * 0.5);
+      }
+      if (wYellow > 0) {
+        hue += (params.yellowHue * 0.3) * wYellow;
+        sat *= (1 + (params.yellowSat / 100) * 0.8 * wYellow);
+        lig += (params.yellowLum / 100) * 0.20 * wYellow;
+      }
+
+      // Vibrance boosts muted colors more than already-saturated skin tones
+      const vibBoost = vibAmt * (1 - Math.pow(sat, 1.3)) * 0.75;
+      sat = Math.min(1, Math.max(0, sat * (1 + satAmt + vibBoost)));
+      lig = Math.min(1, Math.max(0, lig));
+
+      [r, g, b] = hslToRgb(hue, sat, lig);
+
+      // 6. Vignette (Midpoint 50, Feather 50, Amount -16)
+      if (vigAmount !== 0) {
+        const dx = x - cx, dy = y - cy;
+        const d = Math.sqrt(dx * dx + dy * dy) / maxDist;
+        const vMask = Math.max(0, (d - 0.35) / 0.65);
+        const vFactor = 1 + vigAmount * (vMask * vMask);
+        r *= vFactor;
+        g *= vFactor;
+        b *= vFactor;
+      }
+
+      data[i]     = Math.min(255, Math.max(0, r));
+      data[i + 1] = Math.min(255, Math.max(0, g));
+      data[i + 2] = Math.min(255, Math.max(0, b));
+    }
+  }
+
+  // 7. Detail: Noise Reduction (+20) & Sharpening (+32)
+  if (params.denoise > 0 || params.sharpen > 0) {
+    applyDetailFilter(data, w, h, params.sharpen / 100, params.denoise / 100);
+  }
+
+  c.putImageData(imgData, 0, 0);
+}
+
+function applyDetailFilter(data, w, h, sharpenStrength, denoiseStrength) {
+  const src = new Uint8ClampedArray(data);
+  const sharpAmt = sharpenStrength * 0.65;
+  const smoothAmt = denoiseStrength * 0.45;
+
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const idx = (y * w + x) * 4;
+      for (let ch = 0; ch < 3; ch++) {
+        const center = src[idx + ch];
+        const top = src[((y - 1) * w + x) * 4 + ch];
+        const bottom = src[((y + 1) * w + x) * 4 + ch];
+        const left = src[(y * w + (x - 1)) * 4 + ch];
+        const right = src[(y * w + (x + 1)) * 4 + ch];
+
+        const avg = (top + bottom + left + right) * 0.25;
+        const diff = center - avg;
+
+        // Edge-aware noise reduction + unsharp mask
+        if (Math.abs(diff) < 10) {
+          data[idx + ch] = center - diff * smoothAmt;
+        } else {
+          data[idx + ch] = Math.min(255, Math.max(0, center + diff * sharpAmt));
+        }
+      }
+    }
+  }
+}
+
+function renderActiveImage() {
+  if (activeIndex < 0) return;
+  const item = images[activeIndex];
+  const params = getParams();
+  // Use 1600px max on live preview for fast interactive sliders, full resolution on download
+  processImageOnCanvas(item.img, mainCanvas, params, 1600);
+  document.getElementById('statusText').textContent = showOriginal ? '(กำลังแสดงภาพต้นฉบับ Before)' : 'รีทัชอัตโนมัติแล้ว';
+}
+
+function downloadCurrent() {
+  if (activeIndex < 0) return;
+  const item = images[activeIndex];
+  const offCanvas = document.createElement('canvas');
+  const prevOrig = showOriginal;
+  showOriginal = false;
+  processImageOnCanvas(item.img, offCanvas, getParams(), 0); // Full resolution
+  showOriginal = prevOrig;
+
+  const link = document.createElement('a');
+  const baseName = item.name.replace(/\.[^/.]+$/, '');
+  link.download = `${baseName}_retouched.jpg`;
+  link.href = offCanvas.toDataURL('image/jpeg', 0.95);
+  link.click();
+}
+
+async function downloadAllZip() {
+  if (!images.length) return;
+  const btn = document.getElementById('downloadAllBtn');
+  const oldText = btn.textContent;
+  btn.disabled = true;
+
+  const zip = new JSZip();
+  const offCanvas = document.createElement('canvas');
+  const params = getParams();
+  const prevOrig = showOriginal;
+  showOriginal = false;
+
+  for (let i = 0; i < images.length; i++) {
+    btn.textContent = `⏳ กำลังประมวลผล ${i + 1}/${images.length}...`;
+    await new Promise(r => setTimeout(r, 10));
+    processImageOnCanvas(images[i].img, offCanvas, params, 0);
+    const dataUrl = offCanvas.toDataURL('image/jpeg', 0.95);
+    const base64Data = dataUrl.split(',')[1];
+    const baseName = images[i].name.replace(/\.[^/.]+$/, '');
+    zip.file(`${baseName}_retouched.jpg`, base64Data, { base64: true });
+  }
+
+  showOriginal = prevOrig;
+  btn.textContent = '📦 กำลังสร้างไฟล์ ZIP...';
+  const content = await zip.generateAsync({ type: 'blob' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(content);
+  link.download = `retouched_photos_${images.length}.zip`;
+  link.click();
+
+  btn.disabled = false;
+  btn.textContent = oldText;
+}
+</script>
+</body>
+</html>

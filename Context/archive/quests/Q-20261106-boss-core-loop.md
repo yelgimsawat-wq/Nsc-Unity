@@ -1,5 +1,5 @@
 ### 2026-11-06 — Q-20261106-boss-core-loop — โหมดบอส: แกนพลังงาน + เซลล์ฮีล + บอสแรงขึ้นตามเฟส
-- Status: active
+- Status: closed (ผู้ใช้สั่งปิดทั้ง Board ใน chat 2026-11-11; สถานะเดิม: active; รายการ "ยังไม่ได้ตรวจ" และ Next action ด้านล่างยังค้าง ไม่ได้ตรวจเพิ่ม)
 - Owner: Claude Code (Opus 5.5) / session ca241c49-0560-4e6d-9269-6adb0fbd5b6e
 - Goal: เงื่อนไขแพ้ใหม่ = แกนพลังงานหุ่น (Core 100) หมด — รั่วตามจำนวนแขนขาที่หลุด + ท่าหนักกระแทกตรงแกน, ต่อชิ้นคืนได้ฮีลเล็กน้อย | ปิดการฟื้นเลือดแขนขาในโหมดบอส ฮีลด้วย "เซลล์พลังงาน" ที่ไคจูหล่นเมื่อโดนตีหนัก/เซหลังหุ่นหลุดจากกอด เอามือแตะ = เก็บ | ไคจูออกท่าพิเศษถี่ขึ้นตามเฟสเลือด + ดาเมจท่าพิเศษเพิ่ม ไม่มีเวลาจำกัด | HUD แถบ CORE กลางจอ | อัดคลิปผลลัพธ์ทั้งหมดให้ผู้ใช้ดู
 - Files: Assets/_Game/Scripts/Match/BossModeRules.cs, Assets/_Game/Scripts/Match/BossCoreView.cs (ใหม่), Assets/_Game/Scripts/Robot/LimbHealth.cs, Assets/nok/Enemy/Scripts/Attacks/KaijuSpecials.cs, Assets/nok/BoneLimb/UI/RobotArenaHud.cs (ข้อความหน้าแพ้)

@@ -7,10 +7,10 @@ namespace Nsc.Pilot
 {
     /// <summary>
     /// นักบิน chibi แบบ active ragdoll: ทั้งตัวเป็นฟิสิกส์ แต่ทุกข้อต่อพยายามหมุนตามโครงกระดูกเงา
-    /// (สำเนาที่มองไม่เห็น) ด้วยสปริง — ไม่มีท่าอัด: โค้ดเหวี่ยงขาของโครงเงาเป็นจังหวะก้าวเอง → เดินโยกๆ ยุ้ยๆ ล้มได้ ลุกเองได้
+    /// (สำเนาที่มองไม่เห็น) ด้วยสปริง — ไม่มีท่าอัด: โค้ดเหวี่ยงขา/แกว่งแขนของโครงเงาเป็นจังหวะก้าวเอง → เดินโยกๆ ยุ้ยๆ
     ///
     /// วิธีใช้: ใส่บน GameObject ที่มีโมเดล Pilot (FBX ตั้งเป็น Humanoid) เป็นลูก — สร้าง Rigidbody/Collider/Joint เองตอนเริ่ม
-    /// คุม: WASD/ลูกศร เดิน (ตามทิศกล้อง) — ใช้ใน Lobby เท่านั้น ไม่มีปุ่มล้มเอง (ล้มได้จากโดนชน/เอียงเกิน หรือเรียก Limp())
+    /// คุม: WASD/ลูกศร เดิน (ตามทิศกล้อง) — ใช้ใน Lobby เท่านั้น ไม่มีระบบล้ม (ผู้ใช้สั่งตัดออก 2026-11-17)
     /// ยังไม่มีออนไลน์ — เครื่องเดียว ผู้เล่นเดียว (ตามคำสั่งผู้ใช้ 2026-11-16)
     /// </summary>
     [DisallowMultipleComponent]
@@ -27,6 +27,8 @@ namespace Nsc.Pilot
         [SerializeField] private float thighSwing = 35f;
         [Tooltip("งอเข่าตอนยกขาไปหน้ากี่องศา")]
         [SerializeField] private float kneeBend = 55f;
+        [Tooltip("แกว่งแขนหน้า-หลังกี่องศา (สลับกับขาข้างเดียวกัน)")]
+        [SerializeField] private float armSwing = 25f;
 
         [Header("เดิน")]
         [SerializeField] private float walkSpeed = 2.4f;
@@ -34,7 +36,7 @@ namespace Nsc.Pilot
         [SerializeField] private float acceleration = 6f;
         [Tooltip("หันตัวตามทิศเดินเร็วแค่ไหน — ช้า = ค่อยๆ เลี้ยวแบบมีน้ำหนัก")]
         [SerializeField] private float turnSpeed = 6f;
-        [Tooltip("เอนตัวไปทางที่เดิน/เร่ง กี่องศา (โน้มหน้าตอนออกตัว เอนหลังตอนเบรก)")]
+        [Tooltip("เอนหลังตอนเดินเต็มสปีดกี่องศา (ยืนนิ่ง = ตรง)")]
         [SerializeField] private float leanAngle = 8f;
 
         [Header("ความยุ้ย (ยิ่งน้อยยิ่งโยกเยก)")]
@@ -50,12 +52,6 @@ namespace Nsc.Pilot
         [Tooltip("แรงดึงอก/หัวให้อยู่เหนือสะโพกตามท่า (ตัวหลักที่ทำให้ยืนได้ — ตัวหัวโตขาสั้นล้มง่าย)")]
         [SerializeField] private float stackSpring = 80f;
         [SerializeField] private float stackDamper = 12f;
-
-        [Header("ล้ม")]
-        [Tooltip("ตัวเอียงเกินกี่องศาเป็นเวลา 0.3 วิ = ล้ม")]
-        [SerializeField] private float fallAngle = 65f;
-        [SerializeField] private float limpTime = 2.5f;
-        [SerializeField] private float recoverTime = 1.2f;
 
         [Tooltip("หมุนทิศหน้าของโมเดลเทียบแกน +Z (ถ้าโมเดลเดินถอยหลัง ใส่ 180)")]
         [SerializeField] private float modelYawOffset = 0f;
@@ -74,13 +70,12 @@ namespace Nsc.Pilot
         private Animator animTarget;
         private Rigidbody hips;
         private Transform animHips;
-        private float standHeight, carry;
+        private float standHeight, carry, soleY;
         private Vector3 moveInput;
         private Quaternion heading = Quaternion.identity;
-        private float strength = 1f, limpUntil = -1f, tiltTime;
         private float phase, gait;
-        private Transform[] legs;            // โครงเงา: ต้นขาซ้าย, แข้งซ้าย, ต้นขาขวา, แข้งขวา
-        private Quaternion[] legRest;        // ท่ายืนของแต่ละท่อน เทียบราก
+        private Transform[] legs, arms;      // โครงเงา: [ต้นซ้าย, ปลายซ้าย, ต้นขวา, ปลายขวา] ของขา/แขน
+        private Quaternion[] legRest, armRest; // ท่ายืนของแต่ละท่อน เทียบราก (แขน = ห้อยข้างตัวแล้ว)
         private PhysicsMaterial slick;
 
         public Rigidbody Hips => hips;
@@ -101,12 +96,21 @@ namespace Nsc.Pilot
             // บอดี้: (กระดูก, มวล, รัศมี, ความแรงสปริงเทียบ)
             // (กระดูก, มวล, รัศมี, สปริงข้อต่อ, แรงตั้งตรงในโลก) — chibi หัวโตขาสั้น ทรงตัวด้วยขาจริงไม่ไหว
             // จึงให้ทุกชิ้นมีแรงบิดดึงเข้าหาท่าของโครงเงาในโลกด้วย (แบบเกมตัวยุ้ยทั่วไป) หัวกับแขนแรงน้อย = โยกเยก
+            soleY = float.MaxValue;                                            // ฝ่าเท้า = จุดต่ำสุดของโมเดลในท่ายืน
+            var baked = new Mesh();
+            foreach (SkinnedMeshRenderer r in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                r.BakeMesh(baked);
+                foreach (Vector3 v in baked.vertices) soleY = Mathf.Min(soleY, r.transform.TransformPoint(v).y);
+            }
+            Destroy(baked);
+
             Build(HumanBodyBones.Hips, 4f, 0.42f, 1f, 1f);
             Build(model.GetBoneTransform(HumanBodyBones.Chest) ? HumanBodyBones.Chest : HumanBodyBones.Spine, 3.5f, 0.42f, 1.2f, 1f);
             Build(HumanBodyBones.Head, 2.5f, 0.78f, 0.35f, 0.6f);   // upright ต้อง ≥ 0.5 ไม่งั้นหลุดจากแรงดึงเหนือสะโพก หัวโตทิ้งตัวคลาน
-            // แขนแทบไม่มีแรง ห้อยแกว่งตามตัว (แขนเส้นก๋วยเตี๋ยวแบบเกมตัวยุ้ย)
-            foreach (var b in new[] { HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm }) Build(b, 0.6f, 0.17f, 0.04f, 0f);
-            foreach (var b in new[] { HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm }) Build(b, 0.5f, 0.19f, 0.03f, 0f);
+            // แขน: สปริงพอให้ห้อยข้างตัวและแกว่งตามจังหวะเดิน แต่ยังนิ่มโยกตามตัวได้
+            foreach (var b in new[] { HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm }) Build(b, 0.6f, 0.17f, 0.4f, 0f);
+            foreach (var b in new[] { HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm }) Build(b, 0.5f, 0.19f, 0.3f, 0f);
             foreach (var b in new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg }) Build(b, 1.2f, 0.21f, 1f, 0.5f);
             foreach (var b in new[] { HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg }) Build(b, 1.1f, 0.22f, 0.8f, 0.4f);
             model.enabled = false;                                             // ตัวจริงขยับด้วยฟิสิกส์เท่านั้น
@@ -122,6 +126,19 @@ namespace Nsc.Pilot
             legs = new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg }
                 .Select(animTarget.GetBoneTransform).ToArray();
             legRest = legs.Select(l => Quaternion.Inverse(animTarget.transform.rotation) * l.rotation).ToArray();
+
+            // แขนในโมเดลกางออก (ท่า A) → หมุนต้นแขนลงให้ห้อยข้างตัว เฉียงออกนิดกันจมเข้าพุง
+            arms = new[] { HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm }
+                .Select(animTarget.GetBoneTransform).ToArray();
+            Quaternion toRoot = Quaternion.Inverse(animTarget.transform.rotation);
+            armRest = new Quaternion[4];
+            for (int s = 0; s < 2; s++)
+            {
+                Vector3 dir = toRoot * (arms[s * 2 + 1].position - arms[s * 2].position);
+                Quaternion hang = Quaternion.FromToRotation(dir, new Vector3(Mathf.Sign(dir.x) * 0.4f, -1f, 0f));
+                armRest[s * 2] = hang * toRoot * arms[s * 2].rotation;
+                armRest[s * 2 + 1] = hang * toRoot * arms[s * 2 + 1].rotation;
+            }
             animTarget.enabled = false;                                        // โครงเงาขยับด้วยโค้ดข้างล่างเท่านั้น
         }
 
@@ -178,8 +195,8 @@ namespace Nsc.Pilot
                 case HumanBodyBones.RightLowerArm: to = Tip(HumanBodyBones.RightHand, 0.17f); break;
                 case HumanBodyBones.LeftUpperLeg: to = Child(HumanBodyBones.LeftLowerLeg).position; break;
                 case HumanBodyBones.RightUpperLeg: to = Child(HumanBodyBones.RightLowerLeg).position; break;
-                case HumanBodyBones.LeftLowerLeg: to = Child(HumanBodyBones.LeftFoot).position + Vector3.down * 0.02f; break;
-                case HumanBodyBones.RightLowerLeg: to = Child(HumanBodyBones.RightFoot).position + Vector3.down * 0.02f; break;
+                case HumanBodyBones.LeftLowerLeg: to = OnSole(HumanBodyBones.LeftFoot, radius); break;   // ปลายแข้งไม่ต่ำกว่าฝ่าเท้า
+                case HumanBodyBones.RightLowerLeg: to = OnSole(HumanBodyBones.RightFoot, radius); break;
             }
             var c = bone.gameObject.AddComponent<CapsuleCollider>();
             Vector3 a = bone.InverseTransformPoint(from), b2 = bone.InverseTransformPoint(to);
@@ -192,11 +209,19 @@ namespace Nsc.Pilot
             own.Add(c);
             if (id == HumanBodyBones.LeftLowerLeg || id == HumanBodyBones.RightLowerLeg)
             {
-                var foot = bone.gameObject.AddComponent<SphereCollider>();     // เท้ากลม รับพื้น
+                // เท้ากลม รับพื้น: ก้นลูกกลมอยู่ที่ฝ่าเท้าจริงของโมเดล (เดิมต่ำกว่า 17 ซม. ตัวเลยดูลอย)
+                var foot = bone.gameObject.AddComponent<SphereCollider>();
                 foot.radius = 0.24f / scale;
-                foot.center = bone.InverseTransformPoint(Child(id == HumanBodyBones.LeftLowerLeg ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot).position + Vector3.down * 0.06f);
+                Vector3 ankle = Child(id == HumanBodyBones.LeftLowerLeg ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot).position;
+                foot.center = bone.InverseTransformPoint(new Vector3(ankle.x, soleY + 0.24f, ankle.z));
                 own.Add(foot);
             }
+        }
+
+        private Vector3 OnSole(HumanBodyBones foot, float radius)
+        {
+            Vector3 p = model.GetBoneTransform(foot).position;
+            return new Vector3(p.x, soleY + radius, p.z);
         }
 
         private Vector3 Tip(HumanBodyBones hand, float len)
@@ -218,29 +243,24 @@ namespace Nsc.Pilot
             Vector3 f = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized, r = Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized;
             moveInput = Vector3.ClampMagnitude(f * v.y + r * v.x, 1f);        }
 
-        public void Limp() => limpUntil = Time.time + limpTime;
-
         private void FixedUpdate()
         {
             if (!hips) return;
             float dt = Time.fixedDeltaTime;
-            // แรงกล้ามเนื้อ: ล้มอยู่ = เกือบปล่อยตัว แล้วค่อยๆ กลับมา
-            float target = Time.time < limpUntil ? 0.02f : 1f;
-            strength = Mathf.MoveTowards(strength, target, (target < strength ? 10f : 1f / recoverTime) * dt);
 
             if (moveInput.sqrMagnitude > 0.01f)
                 heading = Quaternion.Slerp(heading, Quaternion.LookRotation(moveInput) * Quaternion.Euler(0f, modelYawOffset, 0f), 1f - Mathf.Exp(-turnSpeed * dt));
 
-            // เอน: ตามความเร็ว + ตามแรงเร่ง (ออกตัวโน้มหน้า เบรกเอนหลัง) — หมุนโครงเงาทั้งตัวรอบเท้า
+            // เอนหลังตามความเร็วเดินไปข้างหน้า (เดินแบบอกผาย) — หมุนโครงเงาทั้งตัว เฉพาะแกนหน้า-หลัง
             Vector3 hv = Vector3.ProjectOnPlane(hips.linearVelocity, Vector3.up);
-            // เอนเฉพาะหน้า-หลังตามทิศที่หันอยู่ (เอนข้างตอนเลี้ยวทำให้สะดุดล้มเอง)
             Vector3 fwd = heading * Quaternion.Euler(0f, -modelYawOffset, 0f) * Vector3.forward;
-            float lean = Mathf.Clamp(Vector3.Dot(hv / walkSpeed + (moveInput - hv / walkSpeed) * 0.6f, fwd), -0.6f, 1f) * leanAngle;
+            float lean = -Mathf.Clamp01(Vector3.Dot(hv, fwd) / walkSpeed) * leanAngle;
             animTarget.transform.SetPositionAndRotation(transform.position, Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, fwd)) * heading);
 
             // ก้าวขา: ครึ่งรอบ = หนึ่งก้าว ตามระยะที่ตัวไปจริง ขาซ้าย/ขวาสลับกันครึ่งรอบ
             // ต้นขาแกว่ง sin, เข่างอตอนขากำลังเหวี่ยงไปหน้า (cos > 0) = ยกเท้า; หยุดเดิน = ค่อยๆ หุบขาตรง
-            bool walking = moveInput.sqrMagnitude > 0.01f && strength > 0.5f;
+            // แขนแกว่งสวนกับขาข้างเดียวกัน (แขนซ้ายไปหน้าพร้อมขาขวา)
+            bool walking = moveInput.sqrMagnitude > 0.01f;
             gait = Mathf.MoveTowards(gait, walking ? 1f : 0f, 4f * dt);
             phase += Mathf.PI * Mathf.Max(hv.magnitude, walking ? 0.8f : 0f) / stepLength * dt;
             Quaternion root = animTarget.transform.rotation;
@@ -251,6 +271,9 @@ namespace Nsc.Pilot
                 float knee = Mathf.Max(0f, Mathf.Cos(ph)) * kneeBend * gait;
                 legs[s * 2].rotation = root * Quaternion.AngleAxis(-thigh, Vector3.right) * legRest[s * 2];
                 legs[s * 2 + 1].rotation = root * Quaternion.AngleAxis(-thigh + knee, Vector3.right) * legRest[s * 2 + 1];
+                Quaternion arm = root * Quaternion.AngleAxis(Mathf.Sin(ph) * armSwing * gait, Vector3.right);  // สวนกับขา
+                arms[s * 2].rotation = arm * armRest[s * 2];
+                arms[s * 2 + 1].rotation = arm * armRest[s * 2 + 1];
             }
 
             foreach (Part p in parts)
@@ -260,33 +283,30 @@ namespace Nsc.Pilot
                 SetTargetRotationLocal(p.joint, local, p.startLocal);
                 p.joint.slerpDrive = new JointDrive
                 {
-                    positionSpring = jointSpring * p.springScale * strength,
-                    positionDamper = jointDamper * p.springScale * Mathf.Max(strength, 0.1f),
+                    positionSpring = jointSpring * p.springScale,
+                    positionDamper = jointDamper * p.springScale,
                     maximumForce = float.MaxValue
                 };
             }
 
             // ทุกชิ้น: แรงบิด PD ดึงเข้าหาท่าของโครงเงาในโลก (สะโพก = ตั้งตรง + หันตามทิศเดิน)
-            float angle = 0f;
             foreach (Part p in parts)
             {
                 Quaternion err = p.anim.rotation * Quaternion.Inverse(p.rb.rotation);
                 err.ToAngleAxis(out float a, out Vector3 axis);
                 if (a > 180f) a -= 360f;
-                if (p.rb == hips) angle = a;
                 if (axis.sqrMagnitude < 1e-6f || float.IsNaN(axis.x)) continue;
-                float k = p.upright * strength;
-                p.rb.AddTorque((axis.normalized * (a * Mathf.Deg2Rad * uprightSpring) - p.rb.angularVelocity * uprightDamper) * k, ForceMode.Acceleration);
+                p.rb.AddTorque((axis.normalized * (a * Mathf.Deg2Rad * uprightSpring) - p.rb.angularVelocity * uprightDamper) * p.upright, ForceMode.Acceleration);
             }
 
-            // อก/หัว: ดึงตำแหน่งให้อยู่เหนือสะโพกตามท่าของโครงเงา — ล้มแล้วก็ดึงลุกขึ้นได้เอง
+            // อก/หัว: ดึงตำแหน่งให้อยู่เหนือสะโพกตามท่าของโครงเงา
             foreach (Part p in parts)
             {
                 if (p.rb == hips || p.upright < 0.5f) continue;
                 Vector3 want = hips.position + (p.anim.position - animHips.position);
                 Vector3 pull = (want - p.rb.position) * stackSpring - (p.rb.linearVelocity - hips.linearVelocity) * stackDamper;
-                p.rb.AddForce(pull * p.upright * strength, ForceMode.Acceleration);
-                hips.AddForce(-pull * p.upright * strength * p.rb.mass / hips.mass * 0.5f, ForceMode.Acceleration); // แรงสะท้อนครึ่งหนึ่ง ไม่ลอยฟรี
+                p.rb.AddForce(pull * p.upright, ForceMode.Acceleration);
+                hips.AddForce(-pull * p.upright * p.rb.mass / hips.mass * 0.5f, ForceMode.Acceleration); // แรงสะท้อนครึ่งหนึ่ง ไม่ลอยฟรี
             }
 
             // ความสูง: ดันสะโพกขึ้นเมื่อเท้าแตะพื้น
@@ -295,15 +315,11 @@ namespace Nsc.Pilot
                 // สะโพกแบกน้ำหนักทั้งร่าง (carry) + สปริงรักษาความสูง → ขาไม่ต้องรับน้ำหนัก ว่างไว้ก้าวอย่างเดียว
                 // (ถ้าให้ขารับ เข่างอตอนก้าวแล้วตัวทรุดลงคุกเข่า แข้งลากพื้น = ท่าเหาะ)
                 float up = carry + (standHeight - dist) * heightSpring - hips.linearVelocity.y * heightDamper;
-                if (up > 0f) hips.AddForce(Vector3.up * up * strength, ForceMode.Acceleration);
+                if (up > 0f) hips.AddForce(Vector3.up * up, ForceMode.Acceleration);
                 // เดิน: เร่งทั้งร่างเท่ากัน (ดันแค่สะโพก = เท้าที่ติดพื้นถ่วงไว้ ตัวเอียงแต่ไม่ไป)
-                Vector3 push = (moveInput * walkSpeed - hv) * acceleration * strength;
+                Vector3 push = (moveInput * walkSpeed - hv) * acceleration;
                 foreach (Part p in parts) p.rb.AddForce(push, ForceMode.Acceleration);
             }
-
-            // ล้มเอง: ตัวเอียงเกินมุมนานพอ
-            tiltTime = Mathf.Abs(angle) > fallAngle && strength > 0.9f ? tiltTime + dt : 0f;
-            if (tiltTime > 0.3f) { Limp(); tiltTime = 0f; }
         }
 
         private bool GroundDistance(out float dist)

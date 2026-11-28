@@ -267,11 +267,8 @@ namespace Nsc.BoneLimb
         [Header("ชิ้นส่วนหลุด (ดึงกลับ: R ค้าง แบบหุ่นเดิม)")]
         [SerializeField] private IKDetach detach = new IKDetach();
 
-        [Header("ล้ม: ragdoll บนกระดูก + กฎล้มเดียวกับหุ่นเดิม")]
+        [Header("ล้ม: ragdoll บนกระดูก (ล้มจากแรงภายนอกเท่านั้น)")]
         [SerializeField] private IKRagdoll ragdoll = new IKRagdoll();
-        // สองเท้ายกพร้อมกันได้ 0.3 วิก่อนล้ม (หุ่นเดิม 0.15) — ผู้ใช้ขอให้ล้มยากขึ้นนิดหนึ่ง
-        // ต้องขยายทั้งสองกฎ: หุ่น IK สองเท้าลอย = ไม่มีเท้าสมดุลด้วย กฎ BothFeetOffBalance จะตัดที่ 0.15 ก่อน
-        [SerializeField] private FallRules fallRules = new FallRules { bothSteppingGrace = 0.3f, bothOffBalanceGrace = 0.3f };
 
         // ขา (เฉพาะเครื่องที่คุมขา): ก้าวเป็นเส้นโค้งแบบหุ่นเดิม — จุดเริ่ม, จุดวางเท้าที่เล็ง, ความคืบหน้าแนวราบ/ความสูง
         private Vector3[] liftFrom, stepAim, footMark;   // footMark = จุดที่เท้าจะลงถ้าคลิกตอนนี้ (โชว์เป็น ◈)
@@ -796,7 +793,7 @@ namespace Nsc.BoneLimb
                     if (!HasController(i)) limb.Reaching = false; // คนคุมหลุด/สลับชิ้นกลางเอื้อม — ค่าเก่าที่ซิงก์ไว้ไม่ให้ตัวหุ่นค้างท่าย่อ/ก้ม
                     if (!limb.isArm && DrivesBody && !HasController(i))
                     {
-                        // คนคุมปล่อยขากลางก้าว (สลับชิ้น/หลุดเน็ต) → วางเท้าลงตรงนั้น — ค้างกลางอากาศแล้วนับเป็นเท้ายกตลอด ยกอีกข้างเมื่อไรก็ล้ม
+                        // คนคุมปล่อยขากลางก้าว (สลับชิ้น/หลุดเน็ต) → วางเท้าลงตรงนั้น — ค้างกลางอากาศแล้วนับเป็นเท้ายกตลอด (จังหวะเท้าลง/ปักหลักเพี้ยน)
                         bool dropped = airborne[i];
                         if (dropped) limb.target.position = OnGround(limb, limb.target.position);
                         if ((PivotIdleFoot(limb) | WindSlide(i) || dropped) && Online) states[i] = LimbNetState.Capture(limb);
@@ -838,7 +835,7 @@ namespace Nsc.BoneLimb
                     if (limb.Pull) ragdoll.Pull(limb, limb.target.position);
                 FixedDown();
             }
-            else if (DrivesBody && getUp < 0f && !Hugged && (!Online || MatchSession.Current == null || MatchSession.Current.IsPlaying)) EvaluateFall(); // ลอยในอ้อมกอดไคจู = เท้าไม่แตะพื้นแต่ไม่ล้ม
+            // ไม่มีกฎ "สองเท้ายกพร้อมกัน = ล้ม" แล้ว (ผู้ใช้สั่งตัด 2026-11-22) — ล้มได้จากแรงภายนอกเท่านั้น: บอส/ไคจู, ปุ่มทดสอบ B
             for (int i = 0; i < limbs.Length; i++)
             {
                 IKLimb limb = limbs[i];
@@ -954,7 +951,6 @@ namespace Nsc.BoneLimb
                 {
                     getUp = -1f;
                     if (bodyCollider) bodyCollider.enabled = true;
-                    fallRules.Reset(); // ลุกปุ๊บไม่ล้มซ้ำจากตัวจับเวลาเก่า
                 }
             }
             if (cam && IsLocalRobot) { orbit.Apply(cam, transform.position, ControlledArmSide()); GrabCamera(); }
@@ -1206,7 +1202,7 @@ namespace Nsc.BoneLimb
             // ส่งเป้าเฉพาะตอนกดค้าง (หุ่นเดิม) — ปล่อยแล้วเท้าลงตรงจุดสุดท้าย ไม่ไหลตามเมาส์
             if (DriveKick(i, leg, input, Mathf.Min(Time.deltaTime, 0.05f))) return;
             if (input.held) stepAim[i] = footMark[i];
-            if (input.held && !leg.Lifted)
+            if (input.held && !leg.Lifted && OtherFootDown(i)) // อีกข้างยังลอย = ยกไม่ขึ้น กดค้างไว้ได้ เท้านั้นลงเมื่อไรก็ก้าวต่อเอง
             {
                 liftFrom[i] = leg.target.position;
                 swingT[i] = 0f;
@@ -1248,7 +1244,7 @@ namespace Nsc.BoneLimb
             Vector3 hip = leg.root.position;
             if (kickCharge[i] < 0f && !leg.KickPose)
             {
-                if (!input.kick) return false;
+                if (!input.kick || (!leg.Lifted && !OtherFootDown(i))) return false; // ถีบจากพื้นต้องมีอีกเท้าค้ำ (ถีบกลางก้าว = ยกอยู่แล้ว ไม่ติด)
                 kickCharge[i] = 0f;
                 liftHold[i] = 0f; // ถีบกลางก้าวที่ยกค้างอยู่ — ไม่นับเป็นกระทืบตอนเท้าลง
                 kickDir[i] = KickAim(i, leg, hip);
@@ -2189,6 +2185,18 @@ namespace Nsc.BoneLimb
 
         private bool Attached(int i) => attachments == null || attachments[i] == null || attachments[i].IsAttached;
 
+        /// <summary>
+        /// ขาอื่นที่ยังติดตัวปักพื้นอยู่ทุกข้าง — ใช้กันสองเท้ายกพร้อมกัน (แทนกฎล้ม, ผู้ใช้สั่ง 2026-11-22: "อีกข้างไม่วางขาก็จะยกไม่ได้")
+        /// airborne มาจากเป้าที่ซิงก์ (ทุกเครื่องเห็น), Lifted = เพิ่งยกเฟรมนี้ที่เครื่องเรา ยังไม่ทันซิงก์
+        /// shortcut: สองคนกดยกเฟรมเดียวกันคนละเครื่อง ต่างคนยังเห็นอีกข้างติดพื้น → ยกได้ทั้งคู่ชั่วครู่ (ไม่ล้มแล้ว จึงยอมได้)
+        /// </summary>
+        private bool OtherFootDown(int i)
+        {
+            for (int j = 0; j < limbs.Length; j++)
+                if (j != i && !limbs[j].isArm && Attached(j) && (airborne[j] || limbs[j].Lifted)) return false;
+            return true;
+        }
+
         // มือศัตรูที่จับชิ้นนี้ (ไคจูกระชากแขน) — ตั้งบนทุกเครื่องจาก NetworkVariable ของไคจู
         private Transform HeldBy(int i) => limbSlots != null && limbSlots[i] ? limbSlots[i].HeldBy : null;
 
@@ -2643,21 +2651,6 @@ namespace Nsc.BoneLimb
             }
         }
 
-        // กฎล้มเดียวกับหุ่นเดิม (FallRules): สองเท้ายกพร้อมกันนานเกิน grace = ล้ม | หุ่น IK ไม่มีกระโดด/มือจับ/แรงดึงให้กันล้ม
-        private void EvaluateFall()
-        {
-            int legs = 0, grounded = 0;
-            for (int i = 0; i < limbs.Length; i++)
-                if (!limbs[i].isArm) { legs++; if (!airborne[i]) grounded++; }
-            var balance = new BalanceInput
-            {
-                footCount = legs, groundedFeet = grounded, walkSteppingFeet = legs - grounded,
-                balancedFeet = grounded, supportFoot = grounded > 0,
-            };
-            FallReason reason = fallRules.Evaluate(balance, Time.fixedDeltaTime);
-            if (reason != FallReason.None) ServerKnockDown(reason);
-        }
-
         /// <summary>[SERVER] โดนถีบกระเด็น (ไคจูถีบตอนกระชากแขน) — ล้มแน่ การ์ด/ปักหลักกันไม่ได้ ร่างพุ่งออกด้วยความเร็วนี้</summary>
         public void ServerKickAway(Vector3 velocity)
         {
@@ -2675,7 +2668,7 @@ namespace Nsc.BoneLimb
         public void ServerKnockDown(FallReason reason)
         {
             if (!DrivesBody || down || getUp >= 0f) return;
-            if (reason == FallReason.KnockedDown && kickVel == Vector3.zero && (Braced || ArmsGuarding)) // แรงกระแทกจากข้างนอก (บอส/ทดสอบ B) — เท้าเองยกพร้อมกันยังล้มตามกติกาหลัก
+            if (reason == FallReason.KnockedDown && kickVel == Vector3.zero && (Braced || ArmsGuarding)) // แรงกระแทกจากข้างนอก (บอส/ทดสอบ B) — ปักหลัก/ยกการ์ดกันได้ ถีบกระเด็นกันไม่ได้
             {
                 Debug.Log($"[RobotIKControl] {(Braced ? "ปักหลักสองขา" : "ยกการ์ดสองแขน")} — กันล้มได้");
                 for (int i = 0; i < limbs.Length; i++)

@@ -1337,6 +1337,7 @@ namespace Nsc.Arena.EditorTools
             mEarth = Toon("M_Earth", "T_Earth", null, Color.white, 24f, 0f);
             mHills = Toon("M_Hills", "T_Earth", null, new Color(0.85f, 0.8f, 0.75f), 160f, 0f);
             mVoid = Toon("M_Void", null, null, new Color(0.02f, 0.018f, 0.015f), 1f, 0f);
+            mVoid.SetColor("_ShadowTint", Color.black); // ช่องมืด/ประตูต้องดำจริง
             mWood = Toon("M_Wood", "T_Wood", null, Color.white, 4f, 0.1f);
             mRope = Toon("M_Rope", null, null, new Color(0.45f, 0.36f, 0.24f), 1f, 0f);
 
@@ -1367,7 +1368,8 @@ namespace Nsc.Arena.EditorTools
             m.SetFloat("_BumpScale", bump);
             m.SetColor("_LightTint", new Color(1f, 0.98f, 0.95f));
             m.SetColor("_MiddleTint", new Color(0.7f, 0.7f, 0.74f));
-            m.SetColor("_ShadowTint", Color.black);
+            // เงาไม่ดำสนิท: พื้น Ground ไม่มี lightmap เงาดำ 100% ทำให้สนามครึ่งหนึ่งจมมืด (ผู้ใช้ 2026-11-11) — M_Void ตั้งดำเองทีหลัง
+            m.SetColor("_ShadowTint", new Color(0.34f, 0.35f, 0.48f)); // อมฟ้า: คู่กับแดดอุ่น
             m.SetFloat("_UseSecondThreshold", 1f);
             m.EnableKeyword("_USE_SECOND_THRESHOLD");
             m.SetVector("_DiffuseThresholds", new Vector4(-0.02f, 0.02f, 0.42f, 0.46f));

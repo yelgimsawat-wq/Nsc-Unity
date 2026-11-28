@@ -233,10 +233,10 @@ namespace Nsc.Arena.EditorTools
             // Scorch marks and oil stains.
             for (int s = 0; s < 7; s++)
                 StampBlot(h, col, N, A, B, new Vector2(R(-A * 0.75f, A * 0.75f), R(-B * 0.75f, B * 0.75f)), R(6f, 13f),
-                    new Color(0.17f, 0.14f, 0.12f), 0.85f, s * 7 + 300);
+                    new Color(0.17f, 0.14f, 0.12f), 0.4f, s * 7 + 300); // เดิม 0.85 = คราบเกือบดำ ดูเป็นหลุมบนพื้น (ผู้ใช้ 2026-11-11)
             for (int s = 0; s < 12; s++)
                 StampBlot(h, col, N, A, B, new Vector2(R(-A * 0.8f, A * 0.8f), R(-B * 0.8f, B * 0.8f)), R(2f, 5f),
-                    new Color(0.30f, 0.27f, 0.27f), 0.6f, s * 13 + 600);
+                    new Color(0.30f, 0.27f, 0.27f), 0.35f, s * 13 + 600);
 
             Save("T_SandMacro", col, N, N, false, clamp: true);
             Save("T_SandMacro_N", NormalFromHeight(h, N, N, 0.35f / Mathf.Min(pxX, pxZ), false), N, N, true, clamp: true);

@@ -1,5 +1,5 @@
 ### 2026-11-06 — Q-20261106-boss-hud-single-bar — โหมดบอส: HUD เหลือแถบเลือดหุ่นใหญ่แถบเดียว (แบบ A)
-- Status: active
+- Status: closed (ผู้ใช้สั่งปิดทั้ง Board ใน chat 2026-11-11; สถานะเดิม: active; รายการ "ยังไม่ได้ตรวจ" และ Next action ด้านล่างยังค้าง ไม่ได้ตรวจเพิ่ม)
 - Owner: Claude Code (Sonnet 5.5) / session ca241c49-0560-4e6d-9269-6adb0fbd5b6e
 - Goal: โหมดบอสไม่โชว์การ์ดเลือดแขนขา 4 ใบ + แถบ CORE เล็กอีก → เหลือแถบใหญ่แถบเดียวกลางล่าง "ROBOT" (= แกนพลังงาน BossModeRules) ตัวเลข % ใหญ่ อ่านได้ในเสี้ยววินาที + แถบสีเล็ก 4 ท่อนใต้แถบบอกสถานะแขนขา (ไม่มีตัวเลข: ดี/ใกล้พัง/หลุด) + ชื่อชิ้นของเราเน้นสี. ระบบเลือดแขนขาข้างหลังคงเดิม (แบบ A) PVP/ฉากที่ไม่มี BossModeRules ใช้การ์ดเดิม
 - Files: Assets/nok/BoneLimb/UI/RobotArenaHud.cs, Assets/_Game/Scripts/Match/BossCoreView.cs
