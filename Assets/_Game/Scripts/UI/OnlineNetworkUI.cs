@@ -403,6 +403,15 @@ public class OnlineNetworkUI : NetworkBehaviour
 
             ApplyPendingRoomInfo(); // เผื่อ spawn เสร็จไปแล้วระหว่างรอ await
 
+            // มีฉาก Lobby → เข้าล็อบบี้เลย (Client ที่ join ทีหลังถูก Netcode sync เข้าฉากเดียวกันเอง)
+            if (Application.CanStreamedLevelBeLoaded(Nsc.Lobby.LobbyDirector.SceneName))
+            {
+                Nsc.Lobby.LobbyDirector.IsPvpRoom = pvp;
+                if (lobbyCam != null) lobbyCam.gameObject.SetActive(false);
+                NetworkManager.Singleton.SceneManager.LoadScene(Nsc.Lobby.LobbyDirector.SceneName, LoadSceneMode.Single);
+                return;
+            }
+
             ShowWaitingPanel(code);
             SetStatus($"{(pvp ? "PVP room" : "Room")} created successfully! Code: " + code);
         }

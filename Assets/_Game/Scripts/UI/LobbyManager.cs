@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Nsc.Lobby;
 using Nsc.Match;
 using Nsc.Robots;
 using Unity.Netcode;
@@ -169,10 +170,13 @@ public class LobbyManager : MonoBehaviour
         if (session != null) session.PhaseChanged += OnPhaseChanged;
         if (binder != null) binder.Bound += OnLocalLimbBound;
 
-        if (selection == null)
+        if (selection == null && !LobbyDirector.InLobby)
             Debug.LogWarning("[Lobby] ไม่มี LimbSelection ในฉาก — หน้าเลือกชิ้นส่วนจะกดไม่ได้", this);
 
-        if (session != null && session.Phase != MatchPhase.Preparing)
+        // เลือกชิ้นที่จอในล็อบบี้มาแล้ว = server จองให้และเริ่มเกมเอง ไม่ต้องโชว์หน้านี้มาบัง
+        bool pickedInLobby = !LobbyDirector.InLobby && LobbyChoices.LocalPicked;
+        LobbyChoices.LocalPicked = false;
+        if (pickedInLobby || (session != null && session.Phase != MatchPhase.Preparing))
             SetVisibleInstant(selectionPanel, false);
 
         RefreshAllButtonUI();
@@ -180,12 +184,13 @@ public class LobbyManager : MonoBehaviour
 
     private void Update()
     {
-        UpdateMenuFeel();
+        // ในล็อบบี้หน้านี้เป็นจอทีวีติดผนัง (World Space) — เอียงตามเมาส์จะหมุนทั้งจอออกจากผนัง
+        if (!LobbyDirector.InLobby) UpdateMenuFeel();
 
         // ปุ่ม Start โชว์เฉพาะ Host — รู้ได้ก็ต่อเมื่อเน็ตเริ่มแล้ว
         if (startButton != null)
         {
-            bool isHost = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
+            bool isHost = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer && !LobbyDirector.InLobby;
             if (startButton.gameObject.activeSelf != isHost) startButton.gameObject.SetActive(isHost);
         }
     }
@@ -212,6 +217,12 @@ public class LobbyManager : MonoBehaviour
     /// <summary>ทางเข้าเดียวที่ยิงคำขอจอง — กันคลิกทะลุก่อนเน็ตพร้อม (RPC ก่อน spawn ถูกปัดทิ้ง)</summary>
     private void TryRequestLimb(int index)
     {
+        if (LobbyDirector.InLobby)
+        {
+            if (LobbyPilot.Local != null) LobbyPilot.Local.RequestLimbRpc(index);
+            return;
+        }
+
         Robot robot = selection != null ? selection.PrimaryRobot : null;
         if (selection == null || !selection.IsSpawned || robot == null || !robot.IsSpawned)
         {
@@ -415,6 +426,12 @@ public class LobbyManager : MonoBehaviour
     /// <summary>เจ้าของชิ้นที่ index — NoClient ถ้ายังว่าง</summary>
     private ulong OwnerOf(int index)
     {
+        if (LobbyDirector.InLobby)
+        {
+            foreach (LobbyPilot p in LobbyPilot.All) if (p.Limb.Value == index) return p.OwnerClientId;
+            return LimbSelection.NoClient;
+        }
+
         Robot robot = selection != null ? selection.PrimaryRobot : null;
         if (robot == null || !robot.IsSpawned || !LimbSlots.IsValid(index)) return LimbSelection.NoClient;
         return selection.GetController(robot.NetworkObjectId, (LimbSlot)index);
@@ -448,8 +465,35 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
+    // ---- ฉาก Lobby: ข้อมูลมาจากนักบิน (LobbyPilot) แทน LimbSelection
+    public void Refresh() => RefreshAllButtonUI();
+
+    private void RefreshLobbyPlayerList()
+    {
+        var pilots = new List<LobbyPilot>(LobbyPilot.All);
+        pilots.Sort((a, b) => a.Seat.Value.CompareTo(b.Seat.Value));
+        for (int i = 0; i < 4; i++)
+        {
+            LobbyPilot p = i < pilots.Count ? pilots[i] : null;
+            if (playerAvatarImages != null && i < playerAvatarImages.Length && playerAvatarImages[i] != null)
+                playerAvatarImages[i].color = p != null ? Color.white : new Color(1f, 1f, 1f, 0.3f);
+            if (playerNameTexts != null && i < playerNameTexts.Length && playerNameTexts[i] != null)
+                playerNameTexts[i].text = p != null
+                    ? $"P{p.Seat.Value + 1}{(p.IsOwner ? " (You)" : "")}{(p.OwnerClientId == NetworkManager.ServerClientId ? " [Host]" : "")}"
+                    : $"P{i + 1}: Empty";
+            if (playerStatusTexts != null && i < playerStatusTexts.Length && playerStatusTexts[i] != null)
+                playerStatusTexts[i].text = p == null ? "(PENDING JOIN)..."
+                    : LimbSlots.IsValid(p.Limb.Value) ? $"(SELECTED {GetDefaultLimbName(p.Limb.Value).ToUpper()})" : "(UNASSIGNED)";
+        }
+        if (bottomStatusText != null)
+            bottomStatusText.text = LobbyPilot.Local != null && LimbSlots.IsValid(LobbyPilot.Local.Limb.Value)
+                ? "PLAYER STATUS: AWAITING DEPLOYMENT"
+                : "PLAYER STATUS: AWAITING SELECTION";
+    }
+
     private void RefreshPlayerListUI()
     {
+        if (LobbyDirector.InLobby) { RefreshLobbyPlayerList(); return; }
         int playerCount = selection != null && selection.IsSpawned ? selection.PlayerCount : 0;
 
         for (int i = 0; i < 4; i++)
@@ -485,7 +529,7 @@ public class LobbyManager : MonoBehaviour
 
     private void RefreshBottomStatusText()
     {
-        if (bottomStatusText == null || selection == null || !selection.IsSpawned) return;
+        if (bottomStatusText == null || selection == null || !selection.IsSpawned || LobbyDirector.InLobby) return;
 
         bool iHaveSelected = selection.GetSlot(LocalClientId).HasValue;
         bottomStatusText.text = iHaveSelected
