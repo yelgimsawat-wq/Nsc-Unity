@@ -9,16 +9,16 @@
   "player_camera_unity": [
     0,
     5,
-    -10.5
+    -13
   ],
   "assets": [
     {
       "file": "Lobby_Room.fbx",
-      "triangles": 43872,
+      "triangles": 42836,
       "size_m": [
-        36.0,
-        24.0,
-        14.0
+        31.9,
+        28.6,
+        12.449
       ],
       "materials": [
         "Fabric_Red",
@@ -27,38 +27,39 @@
         "Metal",
         "MetalDark",
         "Paint_Yellow",
+        "Rug",
         "Screen",
         "Sign",
+        "Wall",
         "Wood"
       ],
-      "mesh_count": 16,
+      "mesh_count": 10,
       "assembly_pivot_unity": [
         0.0,
         0.0,
         -0.0
       ],
       "orbit_animation_seconds": 0,
-      "orbit_shader_motion": true,
+      "orbit_shader_motion": false,
       "shutter_animation_seconds": 0,
       "crate_variants_m": [],
-      "tv_display_mesh": "Prop_PartTerminal_TV_Display",
+      "tv_display_mesh": "Prop_TV_TV_Display",
       "roundtrip_verified": true
     },
     {
-      "file": "Hangar_Shell.fbx",
-      "triangles": 7623,
+      "file": "Room_Shell.fbx",
+      "triangles": 2322,
       "size_m": [
-        36.0,
-        24.0,
-        14.0
+        31.9,
+        28.6,
+        12.0
       ],
       "materials": [
         "Floor",
         "Glow_Cyan",
-        "Metal",
         "MetalDark",
-        "Paint_Yellow",
-        "Sign"
+        "Sign",
+        "Wall"
       ],
       "mesh_count": 1,
       "assembly_pivot_unity": [
@@ -74,11 +75,43 @@
       "roundtrip_verified": true
     },
     {
-      "file": "Prop_MissionProjector.fbx",
-      "triangles": 9808,
+      "file": "Prop_TV.fbx",
+      "triangles": 3510,
       "size_m": [
-        7.09,
-        7.09,
+        11.1,
+        2.274,
+        8.415
+      ],
+      "materials": [
+        "Fabric_Red",
+        "Glow_Cyan",
+        "Metal",
+        "MetalDark",
+        "Rug",
+        "Screen",
+        "Sign",
+        "Wall",
+        "Wood"
+      ],
+      "mesh_count": 2,
+      "assembly_pivot_unity": [
+        0.0,
+        0.0,
+        12.0
+      ],
+      "orbit_animation_seconds": 0,
+      "orbit_shader_motion": false,
+      "shutter_animation_seconds": 0,
+      "crate_variants_m": [],
+      "tv_display_mesh": "Prop_TV_TV_Display",
+      "roundtrip_verified": true
+    },
+    {
+      "file": "Prop_RoundTable.fbx",
+      "triangles": 11340,
+      "size_m": [
+        9.0,
+        9.0,
         2.2699
       ],
       "materials": [
@@ -86,6 +119,7 @@
         "Metal",
         "MetalDark",
         "Paint_Yellow",
+        "Rug",
         "Screen",
         "Sign"
       ],
@@ -103,76 +137,22 @@
       "roundtrip_verified": true
     },
     {
-      "file": "Prop_HoloGlobe.fbx",
-      "triangles": 13589,
-      "size_m": [
-        4.7311,
-        4.5688,
-        7.521
-      ],
-      "materials": [
-        "Glow_Cyan"
-      ],
-      "mesh_count": 3,
-      "assembly_pivot_unity": [
-        0.0021,
-        1.2,
-        3.003
-      ],
-      "orbit_animation_seconds": 0,
-      "orbit_shader_motion": true,
-      "shutter_animation_seconds": 0,
-      "crate_variants_m": [],
-      "tv_display_mesh": null,
-      "roundtrip_verified": true
-    },
-    {
-      "file": "Prop_PartTerminal.fbx",
-      "triangles": 856,
-      "size_m": [
-        3.0,
-        8.0,
-        7.0
-      ],
-      "materials": [
-        "Glow_Cyan",
-        "Metal",
-        "MetalDark",
-        "Paint_Yellow",
-        "Screen"
-      ],
-      "mesh_count": 2,
-      "assembly_pivot_unity": [
-        15.5,
-        0.0,
-        -0.0
-      ],
-      "orbit_animation_seconds": 0,
-      "orbit_shader_motion": false,
-      "shutter_animation_seconds": 0,
-      "crate_variants_m": [],
-      "tv_display_mesh": "Prop_PartTerminal_TV_Display",
-      "roundtrip_verified": true
-    },
-    {
       "file": "Prop_Sofa.fbx",
-      "triangles": 4012,
+      "triangles": 6120,
       "size_m": [
-        7.28,
-        7.0,
-        1.4
+        15.3976,
+        5.6168,
+        2.1311
       ],
       "materials": [
         "Fabric_Red",
-        "Metal",
-        "MetalDark",
-        "Wood"
+        "MetalDark"
       ],
       "mesh_count": 1,
       "assembly_pivot_unity": [
-        -12.84,
         0.0,
-        -0.0
+        0.0,
+        3.0
       ],
       "orbit_animation_seconds": 0,
       "orbit_shader_motion": false,
@@ -182,23 +162,23 @@
       "roundtrip_verified": true
     },
     {
-      "file": "Prop_RobotBay.fbx",
-      "triangles": 1380,
+      "file": "Prop_ToiletDoor.fbx",
+      "triangles": 376,
       "size_m": [
-        10.0,
-        4.0,
-        13.0
+        0.4161,
+        3.2017,
+        6.0
       ],
       "materials": [
-        "Metal",
         "MetalDark",
-        "Paint_Yellow"
+        "Sign",
+        "Wall"
       ],
       "mesh_count": 1,
       "assembly_pivot_unity": [
+        8.5,
         0.0,
-        0.0,
-        10.0
+        13.8
       ],
       "orbit_animation_seconds": 0,
       "orbit_shader_motion": false,
@@ -209,23 +189,23 @@
     },
     {
       "file": "Prop_ShopBooth.fbx",
-      "triangles": 2092,
+      "triangles": 480,
       "size_m": [
-        6.0,
-        3.378,
-        7.03
+        3.677,
+        6.46,
+        4.99
       ],
       "materials": [
+        "Glow_Cyan",
         "Metal",
         "MetalDark",
-        "Sign",
-        "Wood"
+        "Sign"
       ],
       "mesh_count": 2,
       "assembly_pivot_unity": [
-        -12.0,
+        -14.0,
         0.0,
-        9.911
+        -6.0
       ],
       "orbit_animation_seconds": 0,
       "orbit_shader_motion": false,
@@ -235,52 +215,51 @@
       "roundtrip_verified": true
     },
     {
-      "file": "Prop_ToiletBooth.fbx",
-      "triangles": 616,
+      "file": "Prop_HoloGlobe.fbx",
+      "triangles": 13493,
       "size_m": [
-        3.02,
-        3.25,
-        5.0
+        2.9973,
+        2.8945,
+        2.9443
       ],
       "materials": [
-        "Metal",
-        "MetalDark",
-        "Paint_Yellow",
-        "Sign"
+        "Glow_Cyan"
       ],
-      "mesh_count": 1,
+      "mesh_count": 3,
       "assembly_pivot_unity": [
-        14.0,
         0.0,
-        9.875
+        4.6,
+        3.0
       ],
       "orbit_animation_seconds": 0,
-      "orbit_shader_motion": false,
+      "orbit_shader_motion": true,
       "shutter_animation_seconds": 0,
       "crate_variants_m": [],
       "tv_display_mesh": null,
       "roundtrip_verified": true
     },
     {
-      "file": "Prop_CoffeeCorner.fbx",
-      "triangles": 2252,
+      "file": "Prop_Clutter.fbx",
+      "triangles": 7268,
       "size_m": [
-        3.0,
-        1.56,
-        4.0
+        27.24,
+        26.8781,
+        6.4
       ],
       "materials": [
-        "Metal",
+        "Fabric_Red",
+        "Glow_Cyan",
         "MetalDark",
-        "Screen",
+        "Rug",
         "Sign",
+        "Wall",
         "Wood"
       ],
       "mesh_count": 1,
       "assembly_pivot_unity": [
-        8.0,
         0.0,
-        10.47
+        0.0,
+        -0.0
       ],
       "orbit_animation_seconds": 0,
       "orbit_shader_motion": false,
@@ -290,24 +269,51 @@
       "roundtrip_verified": true
     },
     {
-      "file": "Prop_Bunting.fbx",
-      "triangles": 716,
+      "file": "Prop_HoloBeam.fbx",
+      "triangles": 128,
       "size_m": [
-        29.9511,
-        0.096,
-        1.0
+        2.48,
+        2.48,
+        1.93
+      ],
+      "materials": [
+        "Glow_Cyan"
+      ],
+      "mesh_count": 1,
+      "assembly_pivot_unity": [
+        0.0,
+        0.0,
+        3.0
+      ],
+      "orbit_animation_seconds": 0,
+      "orbit_shader_motion": false,
+      "shutter_animation_seconds": 0,
+      "crate_variants_m": [],
+      "tv_display_mesh": null,
+      "roundtrip_verified": true
+    },
+    {
+      "file": "Prop_Wardrobe.fbx",
+      "triangles": 11420,
+      "size_m": [
+        1.941,
+        3.8,
+        4.82
       ],
       "materials": [
         "Fabric_Red",
         "MetalDark",
         "Paint_Yellow",
-        "Sign"
+        "Screen",
+        "Sign",
+        "Wall",
+        "Wood"
       ],
       "mesh_count": 1,
       "assembly_pivot_unity": [
+        12.85,
         0.0,
-        12.0,
-        9.332
+        7.5
       ],
       "orbit_animation_seconds": 0,
       "orbit_shader_motion": false,
@@ -315,35 +321,12 @@
       "crate_variants_m": [],
       "tv_display_mesh": null,
       "roundtrip_verified": true
-    },
-    {
-      "file": "Prop_Crate.fbx",
-      "triangles": 928,
-      "size_m": [
-        2.75,
-        1.5,
-        1.5
-      ],
-      "materials": [
-        "Metal",
-        "MetalDark",
-        "Paint_Yellow"
-      ],
-      "mesh_count": 2,
-      "assembly_pivot_unity": [
-        -15.375,
-        0.0,
-        -9.0
-      ],
-      "orbit_animation_seconds": 0,
-      "orbit_shader_motion": false,
-      "shutter_animation_seconds": 0,
-      "crate_variants_m": [
-        1.5,
-        1
-      ],
-      "tv_display_mesh": null,
-      "roundtrip_verified": true
     }
-  ]
+  ],
+  "room_interior_m": [
+    28,
+    28,
+    12
+  ],
+  "combined_excludes_globe": true
 }

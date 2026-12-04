@@ -21,13 +21,69 @@ namespace Nsc.Lobby
         public float Progress { get; private set; }
 
         private Vector3 globeScale, beamScale;
+        private float globeRadius;   // รัศมีลูกโลกตอนขนาดเต็ม (วัดจากโมเดล) — ลำแสงหยุดที่ก้นลูก
         private float spin;
 
         private void Awake()
         {
-            if (globe != null) globeScale = globe.localScale;
-            if (beam != null) beamScale = beam.localScale;
+            if (globe != null)
+            {
+                globeScale = globe.localScale;
+                foreach (Renderer r in globe.GetComponentsInChildren<Renderer>())
+                    globeRadius = Mathf.Max(globeRadius, r.bounds.extents.y);
+            }
+            if (beam != null)
+            {
+                beamScale = beam.localScale;
+                // ลำแสง = กรวยโปร่งแสงบานขึ้นหาลูกโลก จางลงด้านบน (สีจาก vertex color × วัสดุ additive)
+                if (beam.TryGetComponent(out MeshFilter mf)) mf.sharedMesh = BuildBeamCone();
+            }
             Apply();
+        }
+
+        [Tooltip("ความเข้มลำแสงที่โคนเลนส์ (0..1) — ต่ำ = จางโปร่ง")]
+        [SerializeField] private float beamAlpha = 0.5f;
+        [Tooltip("ความเร็วการจางขึ้นด้านบน — มาก = จางเร็ว (ช่วงบนหายไวขึ้น)")]
+        [SerializeField] private float beamFade = 2f;
+
+        /// <summary>
+        /// กรวยปลายเปิด สูง −1..1 (สเกลแบบเดียวกับ cylinder) รัศมีล่าง 0.5 → บน 1
+        /// alpha ไล่จางแบบโค้ง (1−t)^beamFade หลายชั้น — โคนเข้มนิดๆ แล้วหายนุ่มๆ ก่อนถึงก้นลูกโลก
+        /// </summary>
+        private Mesh BuildBeamCone()
+        {
+            const int sides = 40, rings = 10;
+            int cols = sides + 1;
+            var verts = new Vector3[cols * (rings + 1)];
+            var colors = new Color[verts.Length];
+            var uvs = new Vector2[verts.Length];
+            var tris = new int[sides * rings * 12];   // สองหน้า (เห็นจากในและนอกกรวย)
+            for (int r = 0; r <= rings; r++)
+            {
+                float t = r / (float)rings;
+                float alpha = beamAlpha * Mathf.Pow(1f - t, beamFade);
+                for (int i = 0; i <= sides; i++)
+                {
+                    float a = i / (float)sides * Mathf.PI * 2f;
+                    var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    int v = r * cols + i;
+                    verts[v] = dir * Mathf.Lerp(0.5f, 1f, t) + Vector3.up * Mathf.Lerp(-1f, 1f, t);
+                    colors[v] = new Color(1f, 1f, 1f, alpha);
+                    uvs[v] = new Vector2(i / (float)sides, t);
+                }
+            }
+            for (int r = 0, k = 0; r < rings; r++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int b0 = r * cols + i, b1 = b0 + 1, t0 = b0 + cols, t1 = t0 + 1;
+                    tris[k++] = b0; tris[k++] = t0; tris[k++] = b1;
+                    tris[k++] = b1; tris[k++] = t0; tris[k++] = t1;
+                    tris[k++] = b0; tris[k++] = b1; tris[k++] = t0;
+                    tris[k++] = b1; tris[k++] = t1; tris[k++] = t0;
+                }
+            var mesh = new Mesh { name = "BeamCone", vertices = verts, colors = colors, uv = uvs, triangles = tris };
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private void Update()
@@ -58,7 +114,9 @@ namespace Nsc.Lobby
             if (beam != null)
             {
                 beam.gameObject.SetActive(visible);
-                float top = Mathf.Max(tableTopY, globe != null ? globe.localPosition.y : raisedY);
+                // แสงขึ้นไปถึงก้นลูกโลกแล้วหยุด ไม่ทะลุเข้าไปในลูก
+                float bottom = globe != null ? globe.localPosition.y - globeRadius * Mathf.Lerp(0.35f, 1f, p) : raisedY;
+                float top = Mathf.Max(tableTopY, bottom);
                 float h = top - tableTopY;
                 beam.localPosition = new Vector3(0f, tableTopY + h * 0.5f, 0f);
                 beam.localScale = new Vector3(beamScale.x * p, h * 0.5f, beamScale.z * p);   // cylinder สูง 2 หน่วย

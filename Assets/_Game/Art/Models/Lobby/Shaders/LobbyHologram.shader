@@ -5,7 +5,7 @@ Shader "Nsc/Lobby/Hologram"
         [MainColor] _BaseColor("Tint", Color) = (0.31,0.85,1,1)
         [HDR] _EmissionColor("Emission", Color) = (0.43,1.19,1.4,1)
         _Brightness("Brightness", Range(0,4)) = 1
-        _Opacity("Hologram Opacity", Range(0,1)) = 0.58
+        _Opacity("Hologram Opacity", Range(0,1)) = 0.42
         _SpinSpeed("Earth Rotation (radians/sec)", Range(-1,1)) = 0.22
         _OrbitSpeed("Orbit Rotation (radians/sec)", Range(-3,3)) = 1.5708
         _HoverAmplitude("Hover (metres)", Range(0,0.15)) = 0.06
@@ -13,7 +13,7 @@ Shader "Nsc/Lobby/Hologram"
         _ScanDensity("Scan Line Density", Range(2,60)) = 18
         _ScanSpeed("Scan Speed", Range(0,5)) = 1.2
         _RimPower("Rim Power", Range(0.5,6)) = 2.2
-        _BeamOpacity("Projection Light", Range(0,0.8)) = 0.28
+        _BeamOpacity("Projection Light", Range(0,0.8)) = 0.42
         [HideInInspector] _PreviewTime("Preview Time", Float) = -1
     }
     SubShader
@@ -59,6 +59,7 @@ Shader "Nsc/Lobby/Hologram"
                 float3 normalWS : TEXCOORD1;
                 float2 mask : TEXCOORD2;
                 float2 beamUV : TEXCOORD3;
+                float3 localPosition : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -81,6 +82,9 @@ Shader "Nsc/Lobby/Hologram"
                 sincos(angle,s,c);
                 relative.xz = float2(c*relative.x+s*relative.z,-s*relative.x+c*relative.z);
                 float3 normal = input.normalOS;
+                // Runtime lift cones have no normals; derive their radial direction.
+                if (hologram > 0.5 && role > 3.5)
+                    normal = normalize(float3(relative.x,0,relative.z)+float3(0,0.0001,0));
                 normal.xz = float2(c*normal.x+s*normal.z,-s*normal.x+c*normal.z);
                 float3 position = centre+relative;
                 position.y += earth*_HoverAmplitude*sin(time*_HoverSpeed);
@@ -89,6 +93,7 @@ Shader "Nsc/Lobby/Hologram"
                 output.normalWS = TransformObjectToWorldNormal(normal);
                 output.mask = float2(hologram,role);
                 output.beamUV = input.uv;
+                output.localPosition = relative;
                 return output;
             }
             half4 Frag(Varyings input) : SV_Target
@@ -99,19 +104,25 @@ Shader "Nsc/Lobby/Hologram"
                 float3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 float rim = pow(1.0-saturate(dot(normal,view)),_RimPower);
                 float scan = 0.5+0.5*sin((input.positionWS.y-time*_ScanSpeed)*_ScanDensity);
-                float fine = 0.82+0.18*step(0,sin(input.positionWS.y*120-time*7));
+                float3 cell = floor(input.localPosition*150.0);
+                float noise = frac(sin(dot(cell,float3(12.9898,78.233,37.719))
+                             + floor(time*16.0)*19.19)*43758.5453);
+                float fine = 0.76+0.24*smoothstep(-0.3,0.3,sin(input.positionWS.y*145-time*3));
+                float staticGrain = lerp(0.78,1.13,noise);
                 float ocean = 1.0-step(0.5,input.mask.y);
                 float wire = step(1.5,input.mask.y);
-                float alpha = lerp(0.65+0.35*scan,(0.07+rim*0.42)/0.58,ocean);
-                alpha = saturate(lerp(alpha,0.85/0.58,wire)*fine*_Opacity);
+                float alpha = lerp(0.48+0.30*scan,0.035+rim*0.34,ocean);
+                alpha = saturate(lerp(alpha,1.05,wire)*fine*staticGrain*_Opacity);
                 float pulse = 0.96+0.04*sin(time*2.1);
                 float3 color = (_BaseColor.rgb+_EmissionColor.rgb*0.35)*_Brightness;
-                float3 hologramColor = color*(0.85+rim*1.4+scan*0.3)*pulse;
+                float sparkle = smoothstep(0.985,1.0,noise)*(1.0-wire)*(1.0-ocean);
+                float3 hologramColor = color*(0.95+rim*1.05+scan*0.2+sparkle*.65)*pulse;
                 float beam = step(3.5,input.mask.y);
-                float softEdge = pow(saturate(dot(normal,view)),1.6);
-                float heightFade = 1.0-smoothstep(0.72,1.0,input.beamUV.y);
-                float flow = 0.92+0.08*sin(input.beamUV.y*5.0-time*2.5);
-                float beamAlpha = _BeamOpacity*(_Opacity/0.58)*softEdge*heightFade*flow;
+                float softEdge = pow(saturate(dot(normal,view)),1.4);
+                float heightFade = (1.0-smoothstep(0.45,1.05,input.beamUV.y))
+                                  *smoothstep(0.0,0.06,input.beamUV.y);
+                float flow = 0.96+0.04*sin(input.beamUV.y*4.0-time*.8);
+                float beamAlpha = _BeamOpacity*softEdge*heightFade*flow;
                 alpha = lerp(alpha,beamAlpha,beam);
                 hologramColor = lerp(hologramColor,color*1.25,beam);
                 return half4(lerp(color,hologramColor,input.mask.x),lerp(1.0,alpha,input.mask.x));

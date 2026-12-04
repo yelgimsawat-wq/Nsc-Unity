@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Glow_Cyan
+    second: {fileID: 2100000, guid: e371a28168a5edd4e8f99ff060983c42, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Metal
     second: {fileID: 2100000, guid: 044398c53c5bc614fa214133bfd1bf8e, type: 2}
   - first:
@@ -19,11 +24,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Sign
     second: {fileID: 2100000, guid: 09dcbb1405011f34c8d12a5e81a6d771, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Wood
-    second: {fileID: 2100000, guid: b9539c8df874ea8479cd015f592212ee, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

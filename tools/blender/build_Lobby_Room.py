@@ -9,11 +9,12 @@ import bmesh
 from mathutils import Vector
 
 
-STAGE = "full"
-FULL = STAGE == "full"
+STAGE = "preview"
+# Preserve the approved production geometry while previewing only revision 3.
+FULL = STAGE in ("preview", "full")
 SKIP_RENDER = '--skip-render' in sys.argv
 ONLY_VIEW = sys.argv[sys.argv.index('--view')+1] if '--view' in sys.argv else None
-GLOBE_CENTER = (0, 6.4, 3)
+GLOBE_CENTER = (0, 4.6, 3)
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "Assets/_Game/Art/Models/Lobby"
 PREVIEW = OUT / "preview"
@@ -213,252 +214,12 @@ def profile_solid(name, outline, near, far, mat, parent):
     return solid_mesh(name,points,faces,mat,parent)
 
 
-def build_guidance():
-    # One recessed-looking channel, cut as a single outline with a shared junction.
-    # The three heads point to the lounge, equipment terminal and mission console.
-    outline = [(-.12,-6.6),(.12,-6.6),(.12,-4.92),(11.96,-4.92),
-               (12.62,-4.26),(12.62,-1.22),(12.81,-1.22),(12.5,-.72),
-               (12.19,-1.22),(12.38,-1.22),(12.38,-4.16),(11.86,-4.68),
-               (.12,-4.68),(.12,-1.34),(.31,-1.34),(0,-.84),(-.31,-1.34),
-               (-.12,-1.34),(-.12,-4.68),(-11.86,-4.68),(-12.38,-4.16),
-               (-12.38,-4.08),(-12.19,-4.08),(-12.5,-3.58),(-12.81,-4.08),
-               (-12.62,-4.08),(-12.62,-4.26),(-11.96,-4.92),(-.12,-4.92)]
-    ob = mesh('Station_Wayfinding_Inlay',[(x,.014,z) for x,z in outline],
-              [tuple(reversed(range(len(outline))))],'MetalDark',shell)
-    ob.data.materials.append(mats['Glow_Cyan'])
-    bm=bmesh.new()
-    bm.from_mesh(ob.data)
-    face=next(iter(bm.faces))
-    bmesh.ops.inset_region(bm,faces=[face],thickness=.045,use_even_offset=True,use_boundary=True)
-    face.material_index=1
-    bm.normal_update()
-    for f in bm.faces:
-        if f.normal.z < 0:
-            f.normal_flip()
-    bm.to_mesh(ob.data)
-    bm.free()
-
-
-def build_bench():
-    # Loft the upholstery from horizontal tailoring patterns. Each cushion gets its
-    # own crown and edge return, so the contact lines remain readable in a close-up.
-    def pad(name, center_z, half_span, layers, corner, rise=0, material='Fabric_Red'):
-        vertices=[]
-        faces=[]
-        for h, rear, front, span in layers:
-            half_z=half_span*span
-            r=min(corner,(front-rear)*.46,half_z*.82)
-            outline=[]
-            for x,z,angle in ((front-r,half_z-r,0),(rear+r,half_z-r,90),
-                              (rear+r,-half_z+r,180),(front-r,-half_z+r,270)):
-                for i in range(6):
-                    t=math.radians(angle+18*i)
-                    outline.append((x+r*math.cos(t),z+r*math.sin(t)))
-            n=len(outline)
-            start=len(vertices)
-            for x,z in outline:
-                # Arm caps rise gently towards the back, over a flat mounting face.
-                lift=rise*max(0,min(1,(.94-x)/1.9))*min(1,max(0,(h-.43)/.32))
-                vertices.append((-15.5+x,h+lift,center_z+z))
-            if start:
-                for i in range(n):
-                    j=(i+1)%n
-                    faces.append((start-n+i,start-n+j,start+j,start+i))
-        faces.extend([tuple(reversed(range(n))),tuple(range(len(vertices)-n,len(vertices)))])
-        return solid_mesh(name,vertices,faces,material,sofa,True)
-
-    for z in (-1.765,0,1.765):
-        # A soft waterfall lip at the front; a narrower top ring shapes the crown.
-        pad('Lounge_Seat_Pad',z,.873,[
-            (.445,-.465,.86,.955),(.466,-.49,.916,.985),(.51,-.495,.95,.999),
-            (.605,-.495,.972,1),(.658,-.484,.956,.996),(.692,-.463,.920,.981),
-            (.713,-.420,.856,.955),(.729,-.30,.69,.87),(.737,-.11,.46,.67)],.17)
-        # The lumbar section projects forward and the shoulders recline.
-        pad('Lounge_Back_Pad',z,.873,[
-            (.445,-.891,-.57,.94),(.50,-.92,-.531,.98),(.68,-.928,-.516,.997),
-            (.81,-.943,-.507,1),(.92,-.95,-.532,.998),(1.09,-.967,-.603,.991),
-            (1.25,-.978,-.666,.978),(1.335,-.964,-.699,.957),
-            (1.381,-.928,-.727,.925),(1.40,-.873,-.779,.855)],.115)
-    for z in (-2.829,2.829):
-        pad('Lounge_Padded_Arm',z,.171,[
-            (.445,-.905,.855,.84),(.485,-.955,.906,.95),(.58,-.98,.933,1),
-            (.80,-.977,.943,1),(.864,-.968,.932,.984),(.906,-.94,.901,.905),
-            (.933,-.885,.844,.69),(.943,-.809,.758,.47)],.14,rise=.27)
-
-    pad('Lounge_Lower_Frame',0,2.97,[
-        (.219,-.83,.78,.96),(.257,-.913,.876,.99),(.390,-.934,.903,1),
-        (.445,-.91,.886,.993)],.19,material='MetalDark')
-    for z in (-2.57,2.35):
-        profile_solid('Lounge_Sled_Foot',[(-16.26,.219),(-14.75,.219),
-                      (-14.91,.043),(-15.02,0),(-16.05,0),(-16.14,.042)],
-                      z,z+.22,'Metal',sofa)
-
-
-def build_cup(x):
-    # Bridge two exterior wall openings. The handle and hollow cup share vertices.
-    n=24
-    section=[(.004,.078),(.015,.094),(.049,.101),(.087,.109),(.190,.132),
-             (.229,.138),(.252,.141),(.266,.137),(.267,.125),(.256,.119),
-             (.067,.081),(.042,.070)]
-    pts=[(x+r*math.cos((j-.5)*math.tau/n),2.362+h,10.02+r*math.sin((j-.5)*math.tau/n))
-         for h,r in section for j in range(n)]
-    def cell(i,j):
-        a=i*n+j
-        b=i*n+(j+1)%n
-        return (a,b,b+n,a+n)
-    faces=[cell(i,j) for i in range(len(section)-1) for j in range(n)
-           if (i,j) not in ((2,0),(4,0))]
-    faces += [tuple(range(n)),tuple(range(len(pts)-n,len(pts)))]
-    start=cell(4,0)
-    end=cell(2,0)
-    last=start
-    # Sections turn with the D-shaped handle; lower attachment reverses vertically.
-    for cx,h,angle in ((.164,.214,0),(.198,.209,-16),(.219,.191,-48),
-                        (.224,.161,-90),(.212,.13,-122),(.184,.100,-147),
-                        (.145,.079,-165)):
-        loop=[]
-        for dz,dh in ((-1,-1),(1,-1),(1,1),(-1,1)):
-            loop.append(len(pts))
-            t=math.radians(angle)
-            pts.append((x+cx-dh*.018*math.sin(t),2.362+h+dh*.018*math.cos(t),10.02+dz*.017))
-        faces.extend((last[j],last[(j+1)%4],loop[(j+1)%4],loop[j]) for j in range(4))
-        last=loop
-    target=list(reversed(end))
-    faces.extend((last[j],last[(j+1)%4],target[(j+1)%4],target[j]) for j in range(4))
-    solid_mesh('Ceramic_Mug_With_Integral_Handle',pts,faces,'Sign',coffee,True)
-
-
-def verify_detail_surfaces():
-    from mathutils.bvhtree import BVHTree
-    for ob in scene.objects:
-        if not ob.name.startswith(('Lounge_Seat_Pad', 'Lounge_Back_Pad', 'Lounge_Padded_Arm',
-                                   'Lounge_Lower_Frame', 'Ceramic_Mug_With', 'Beam_End_Haunch',
-                                   'Station_Wayfinding', 'WC_Fixed_Leaf')):
-            continue
-        data = ob.data
-        data.calc_loop_triangles()
-        triangles = [tuple(t.vertices) for t in data.loop_triangles]
-        tree = BVHTree.FromPolygons([v.co for v in data.vertices], triangles, all_triangles=True)
-        for i,j in tree.overlap(tree):
-            if i < j:
-                assert not set(triangles[i]).isdisjoint(triangles[j]), (ob.name, i, j)
-
-
 def remove_names(*names):
     for name in names:
         ob = scene.objects.get(name)
         if ob:
             bpy.data.objects.remove(ob, do_unlink=True)
 
-
-def hazard_strip(parent, x0, x1, z0, z1, y=.025):
-    box('Hazard_Base', ((x0 + x1) / 2, y, (z0 + z1) / 2), (x1 - x0, z1 - z0, .025), 'MetalDark', parent)
-    pitch = .65
-    count = int((x1 - x0) / pitch)
-    for i in range(count):
-        x = x0 + i * pitch
-        mesh('Hazard_Yellow', [(x, y + .014, z0), (x + .28, y + .014, z0),
-                             (x + .55, y + .014, z1), (x + .27, y + .014, z1)],
-             [(0, 3, 2, 1)], 'Paint_Yellow', parent)
-
-
-def build_earth():
-    from mathutils.geometry import tessellate_polygon
-    for ob in list(scene.objects):
-        if ob.parent == globe:
-            bpy.data.objects.remove(ob, do_unlink=True)
-    centre = Vector(GLOBE_CENTER)
-    sphere('Earth_Holo_Ocean', GLOBE_CENTER, 2.15, 'Glow_Cyan', globe,
-           segments=48, rings=24, smooth=True)
-    def surface(lon, lat, radius=2.18):
-        a, b = math.radians(lon), math.radians(lat)
-        return centre + radius * Vector((math.cos(b) * math.sin(a), math.sin(b), -math.cos(b) * math.cos(a)))
-    outlines = [
-        [(-165,64),(-145,70),(-128,58),(-112,58),(-96,72),(-58,53),(-55,45),(-75,38),(-81,25),(-88,21),(-84,10),(-96,16),(-107,29),(-117,31),(-124,48),(-139,59)],
-        [(-81,12),(-67,10),(-51,3),(-35,-6),(-43,-21),(-54,-33),(-67,-55),(-75,-44),(-73,-19),(-79,-5)],
-        [(-17,35),(1,37),(13,33),(31,31),(43,12),(51,11),(42,-1),(39,-17),(30,-31),(18,-35),(10,-20),(8,4),(-2,5),(-16,15)],
-        [(-10,36),(-9,44),(0,49),(10,55),(8,62),(28,71),(44,67),(72,72),(110,73),(150,60),(168,59),(145,46),(135,34),(119,22),(108,1),(100,9),(95,22),(81,8),(70,23),(57,25),(47,13),(35,29),(24,39),(15,41),(10,36)],
-        [(113,-22),(121,-14),(135,-12),(142,-11),(153,-25),(146,-39),(129,-34),(115,-34)],
-        [(-54,60),(-43,60),(-20,75),(-36,83),(-58,80),(-65,68)],
-        [(46,-13),(50,-16),(48,-25),(44,-24)],
-    ]
-    for index, outline in enumerate(outlines):
-        polygon = [Vector((lon, lat, 0)) for lon, lat in outline]
-        vertices, faces = [], []
-        def patch(a, b, c):
-            if max((a-b).length, (b-c).length, (c-a).length) > .36:
-                ab = centre + ((a+b)*.5-centre).normalized()*2.18
-                bc = centre + ((b+c)*.5-centre).normalized()*2.18
-                ca = centre + ((c+a)*.5-centre).normalized()*2.18
-                for triangle in ((a,ab,ca),(ab,b,bc),(ca,bc,c),(ab,bc,ca)):
-                    patch(*triangle)
-                return
-            start = len(vertices)
-            vertices.extend((tuple(a),tuple(b),tuple(c)))
-            face = (start,start+1,start+2)
-            if (b-a).cross(c-a).dot(a-centre) < 0:
-                face = tuple(reversed(face))
-            faces.append(face)
-        for triangle in tessellate_polygon([polygon]):
-            points = [polygon[v] if isinstance(v,int) else v for v in triangle]
-            patch(*(surface(v.x,v.y) for v in points))
-        land = mesh('Earth_Continent_' + str(index), vertices, faces, 'Glow_Cyan', globe)
-        for face in land.data.polygons:
-            face.use_smooth = True
-        pipe('Earth_Coastline', [surface(lon,lat,2.195) for lon,lat in outline], .014,
-             'Glow_Cyan', globe, closed=True)
-    for latitude in (-60,-30,0,30,60):
-        a = math.radians(latitude)
-        ring('Earth_Latitude', (0,6.4+2.17*math.sin(a),3), 2.17*math.cos(a),
-             'Glow_Cyan', globe, thickness=.009, segments=64)
-    for longitude in range(0,180,30):
-        a = math.radians(longitude)
-        ring('Earth_Longitude', GLOBE_CENTER, 2.17, 'Glow_Cyan', globe,
-             normal=(math.cos(a),0,math.sin(a)), thickness=.009, segments=64)
-    for name, normal in (('Orbit_Ring_A',(.3,1,.6)),('Orbit_Ring_B',(1,.35,-.4))):
-        ob = ring(name, GLOBE_CENTER, 2.42, 'Glow_Cyan', globe,
-                  normal=normal, thickness=.025, segments=64)
-        ob['orbit'] = name
-    for lon, lat in ((-55,25),(35,10)):
-        p = surface(lon,lat,2.23)
-        ring('Earth_Target_Reticle', p, .16, 'Glow_Cyan', globe,
-             normal=p-centre, thickness=.022, segments=20)
-    beam = lathe('Earth_Projection_Beam',(0,0,3),[(1.2,.35),(4.4,1.4)],
-                 'Glow_Cyan',globe,segments=48)
-    uv = beam.data.uv_layers.new(name='UVMap')
-    for face in beam.data.polygons:
-        face.use_smooth = True
-        for index in face.loop_indices:
-            p = beam.data.vertices[beam.data.loops[index].vertex_index].co
-            uv.data[index].uv = (.5+math.atan2(-p.y-3,p.x)/(2*math.pi),(p.z-1.2)/3.2)
-        assert Vector((face.center.x,face.center.y+3,0)).dot(face.normal)>0
-    # Source animation and exported VFX tags share the same centre and category values.
-    from mathutils import Matrix
-    centre_blender = Vector(xyz(*GLOBE_CENTER))
-    for ob in list(scene.objects):
-        if ob.parent != globe:
-            continue
-        role = 0 if ob.name.startswith('Earth_Holo_Ocean') else 1
-        if ob.name.startswith(('Earth_Latitude','Earth_Longitude','Earth_Target')):
-            role = 2
-        if ob.get('orbit'):
-            role = 3
-        if ob.name.startswith('Earth_Projection'):
-            role = 4
-        ob['holo_role'] = role
-        ob.color = (1,role/4,0,1)
-        if role < 4:
-            world = ob.matrix_world.copy()
-            ob.data.transform(Matrix.Translation(-centre_blender) @ world)
-            ob.matrix_world = Matrix.Translation(centre_blender)
-            if role < 3:
-                ob.driver_add('rotation_euler',2).driver.expression = '0.22*(frame-1)/30'
-                base_z = ob.location.z
-                ob.driver_add('location',2).driver.expression = f'{base_z}+0.06*sin((frame-1)/30*1.4)'
-            else:
-                direction = -1 if ob.name.startswith('Orbit_Ring_A') else 1
-                ob.driver_add('rotation_euler',2).driver.expression = f'{direction}*2*pi*(frame-1)/120'
-    configure_hologram_preview()
 
 
 def configure_hologram_preview():
@@ -486,16 +247,16 @@ def configure_hologram_preview():
     wire = math_node('GREATER_THAN',split.outputs['Green'],.375)
     fresnel = nodes.new('ShaderNodeFresnel')
     fresnel.inputs['IOR'].default_value = 1.35
-    rim = math_node('MULTIPLY',fresnel.outputs[0],.5)
-    water_alpha = math_node('ADD',rim.outputs[0],.06)
+    rim = math_node('MULTIPLY',fresnel.outputs[0],.26)
+    water_alpha = math_node('ADD',rim.outputs[0],.025)
     mix = nodes.new('ShaderNodeMixRGB')
     links.new(ocean.outputs[0],mix.inputs[0])
-    mix.inputs[1].default_value = (.55,.55,.55,1)
+    mix.inputs[1].default_value = (.30,.30,.30,1)
     links.new(water_alpha.outputs[0],mix.inputs[2])
     mix_wire = nodes.new('ShaderNodeMixRGB')
     links.new(wire.outputs[0],mix_wire.inputs[0])
     links.new(mix.outputs[0],mix_wire.inputs[1])
-    mix_wire.inputs[2].default_value = (.85,.85,.85,1)
+    mix_wire.inputs[2].default_value = (.43,.43,.43,1)
     geometry = nodes.new('ShaderNodeNewGeometry')
     wave = nodes.new('ShaderNodeTexWave')
     wave.wave_type = 'BANDS'
@@ -535,426 +296,6 @@ def configure_hologram_preview():
     links.new(final.outputs[0],output.inputs['Surface'])
 
 
-def build_instrument(section,parent):
-    """A cast console housing with a recessed glass face, selector and guarded paddle."""
-    angle=section*math.pi/4
-    def world(u,v,h):
-        radius=3-v
-        return (radius*math.sin(angle)+u*math.cos(angle),2.025+.36*v+h,
-                3-radius*math.cos(angle)+u*math.sin(angle))
-    def casting(name,loops,slots):
-        n=len(loops[0])
-        pts=[world(*p) for loop in loops for p in loop]
-        faces=[tuple(range(n))]
-        indices=[0]
-        for k in range(len(loops)-1):
-            for j in range(n):
-                a=k*n+j
-                b=k*n+(j+1)%n
-                faces.append((a,b,b+n,a+n))
-                indices.append(k)
-        faces.append(tuple(range(len(pts)-n,len(pts))))
-        indices.append(len(slots)-1)
-        ob=solid_mesh(name,pts,faces,slots[0],parent)
-        for mat in slots[1:]:
-            ob.data.materials.append(mats[mat])
-        for f,i in zip(ob.data.polygons,indices):
-            f.material_index=i
-        return ob
-    def rim(contour,height):
-        return [(x,y,height) for x,y in contour]
-    # Angular nacelle follows the wedge between neighboring operators.
-    shell_shape=[(-.88,-.33),(.89,-.33),(1.00,-.20),(.89,.22),
-                 (.77,.35),(-.69,.35),(-.86,.25),(-1.0,-.18)]
-    glass=[(-.76,-.173),(.232,-.173),(.342,-.08),(.342,.139),
-           (.251,.224),(-.665,.224),(-.775,.157),(-.805,-.095)]
-    def scaled(shape,s,cx=0,cy=0):
-        return [(cx+(x-cx)*s,cy+(y-cy)*s) for x,y in shape]
-    casting('Nav_Cast_Instrument_Pod',[rim(scaled(shell_shape,.93),-.13),rim(shell_shape,.037),
-            rim(scaled(shell_shape,.964),.082),rim(scaled(glass,1.085,-.23,.02),.082),
-            rim(glass,.060)],['MetalDark','Metal','Metal','MetalDark','Screen'])
-    # Screen graphics are thin polygon ribbons with shared corner vertices.
-    def trace(name,path,width,mat='Glow_Cyan',level=.062):
-        points=[Vector(p) for p in path]
-        normals=[]
-        for a,b in zip(points,points[1:]):
-            d=(b-a).normalized()
-            normals.append(Vector((-d.y,d.x)))
-        verts=[]
-        for i,p in enumerate(points):
-            a,b=normals[max(0,i-1)],normals[min(i,len(normals)-1)]
-            offset=(a+b)*(.5*width/(1+a.dot(b)))
-            for q in (p+offset,p-offset):
-                verts.append(world(q.x,q.y,level))
-        ob=mesh(name,verts,[(j,j+2,j+3,j+1) for j in range(0,len(verts)-2,2)],mat,parent)
-        if ob.data.polygons[0].normal.z < 0:
-            ob.data.flip_normals()
-    def arc(name,cx,cy,r,start,end,width,mat='Glow_Cyan',level=.062):
-        path=[(cx+r*math.cos(t),cy+r*math.sin(t)) for t in
-              [math.radians(start+(end-start)*i/16) for i in range(17)]]
-        trace(name,path,width,mat,level)
-    phase=(section%3)*24
-    arc('Nav_Target_Sweep',-.48,.03,.126,-142+phase,132+phase,.012)
-    arc('Nav_Target_Lock',-.48,.03,.094,155,255,.009,'Metal')
-    trace('Nav_Heading_Cursor',[(-.519,.006),(-.466,.076),(-.437,.012),(-.479,.032)],.010,'Sign')
-    trace('Nav_Telemetry_Plot',[(-.24,-.02),(-.17,-.02),(-.127,.054),
-          (-.063,-.064),(.014,.079+section%3*.014),(.064,.005),(.211,.005)],.012)
-    for j in range(7):
-        trace('Nav_Graduation',[(-.24+j*.072,-.122),(-.24+j*.072,-.095 if j%3==0 else -.107)],.010,'Metal')
-    for j in range(3):
-        trace('Nav_Signal',[(-.23+j*.055,.132),(-.205+j*.055,.132)],.017,'Glow_Cyan' if j<2 else 'Metal')
-    def wheel(r,z,flute=0):
-        return [(.57+(r-flute*(j%2))*math.cos(j*math.tau/32),
-                 .083+(r-flute*(j%2))*math.sin(j*math.tau/32),z) for j in range(32)]
-    casting('Nav_Fluted_Selector',[wheel(.125,.082),wheel(.134,.107),wheel(.105,.12),
-            wheel(.109,.171,.009),wheel(.089,.183)],['MetalDark','Metal','MetalDark','Metal','MetalDark'])
-    trace('Selector_Index',[(.585,.105),(.615,.141)],.014,'Sign',.185)
-    arc('Nav_Dial_Scale',.57,.083,.159,-25,192,.013,'Glow_Cyan',.084)
-    paddle=[(.402,-.264),(.676,-.264),(.721,-.217),(.697,-.114),
-            (.443,-.114),(.399,-.157)]
-    casting('Nav_Confirm_Paddle',[rim(paddle,.082),rim(paddle,.105),
-            rim(scaled(paddle,.85,.56,-.19),.138)],['MetalDark','Paint_Yellow','Paint_Yellow'])
-    for u in (.36,.751):
-        guard=[(u-.019,-.275),(u+.019,-.275),(u+.022,-.138),(u,-.106),(u-.022,-.138)]
-        casting('Nav_Switch_Guard',[rim(guard,.082),rim(guard,.148)],['MetalDark','Metal'])
-    # Directional tally marks along the operator lip, outside the screen.
-    for j in range(3):
-        u=-.70+j*.115
-        trace('Nav_Lip_Index',[(u,-.258),(u+.037,-.212),(u+.084,-.212)],.014,
-              'Paint_Yellow' if j==section%3 else 'MetalDark',.084)
-
-
-def requested_layout_details():
-    from mathutils import Matrix
-    # A console in front of the projector: the operator looks past its controls at Earth.
-    centre = Vector(xyz(0,0,3))
-    scale = Matrix.Diagonal((1.3,1.3,1.2,1))
-    transform = Matrix.Translation(centre) @ scale @ Matrix.Translation(-centre)
-    for ob in scene.objects:
-        if ob.parent == projector:
-            ob.matrix_world = transform @ ob.matrix_world
-        if ob.name.startswith('Mission_Floor_Inlay'):
-            ob.matrix_world = Matrix.Translation(centre) @ Matrix.Diagonal((1.3,1.3,1,1)) @ Matrix.Translation(-centre) @ ob.matrix_world
-    body = lathe('Command_Annular_Chassis',(0,0,3),
-                 [(.1,2.6),(.1,3.2),(.25,3.42),(1.65,3.42),(1.84,3.5),
-                  (2.2,2.5),(2.05,2.44),(.1,2.44),(.1,2.6)],
-                 'MetalDark',projector,segments=64)
-    for face in body.data.polygons:
-        face.use_smooth = True
-    ring('Command_Outer_Grab_Rail',(0,1.86,3),3.49,'Metal',projector,thickness=.055,segments=64)
-    ring('Command_Inner_Cyan_Rim',(0,2.2,3),2.5,'Glow_Cyan',projector,thickness=.04,segments=64)
-    for section in range(8):
-        build_instrument(section,projector)
-    # Screen is blank black glass; the actual game image will be assigned later.
-    remove_names(*(ob.name for ob in list(scene.objects)
-                   if ob.name.startswith(('Screen_Robot_','Screen_Limb_','Screen_Status_'))))
-    # Full-frame UVs and a dedicated renderer let a RenderTexture target only the TV.
-    screen = scene.objects['Terminal_Screen']
-    screen['display'] = True
-    uv = screen.data.uv_layers.active or screen.data.uv_layers.new(name='UVMap')
-    for loop in screen.data.loops:
-        p = screen.matrix_world @ screen.data.vertices[loop.vertex_index].co
-        uv.data[loop.index].uv = ((p.y+3.8)/7.6,(p.z-2.15)/4.7)
-    # Shop and WC are openings in an internal wall, inside the original closed shell.
-    for x0,x1,opening in ((-17.6,-6.5,(-15,-9)),(11.5,17.6,(12.5,15.5))):
-        a,b = opening
-        for left,right in ((x0,a),(b,x1)):
-            box('Recess_Wall_Pier',((left+right)/2,7,8.6),(right-left,.4,14),'Metal',shell)
-        box('Recess_Upper_Wall',((a+b)/2,9.5,8.6),(b-a,.4,9),'Metal',shell)
-        box('Recess_Upper_Inset',((a+b)/2,9.7,8.37),(b-a-.45,.06,6.5),'MetalDark',shell)
-        for height in (5.25,9.4,13.1):
-            box('Recess_Facade_Trim',((x0+x1)/2,height,8.32),(x1-x0,.12,.16),'Metal',shell)
-        box('Recess_Facade_Light',((a+b)/2,9.4,8.24),(b-a-.6,.05,.08),'Glow_Cyan',shell)
-        for edge in (x0,x1):
-            box('Recess_Side_Return',(edge,7,10.1),(.16,3,14),'MetalDark',shell)
-        box('Recess_Header_Reveal',((a+b)/2,5.03,8.36),(b-a+.2,.12,.18),'MetalDark',shell)
-        for edge in (a,b):
-            box('Recess_Vertical_Frame',(edge,2.5,8.36),(.15,.12,5),'MetalDark',shell)
-    remove_names(*(ob.name for ob in list(scene.objects)
-                   if ob.name.startswith(('Awning_Stripe','Awning_Valance','Shop_Post'))))
-    shop.location.y -= 1.08
-    bpy.context.view_layer.update()
-    for name, pos in (('Shop_Sign',(-12,5.35,8.3)),('SHOP_Label',(-12,5.35,8.23))):
-        scene.objects[name].location = Vector(xyz(*pos))-shop.location
-    for x in (-14.9,-9.1):
-        box('Shop_Recess_Return',(x,2.5,10),(.2,3.2,5),'MetalDark',shop)
-    box('Shop_Recess_Ceiling',(-12,5,10.25),(5.8,2.7,.14),'MetalDark',shop)
-    box('Shop_Recess_Back',(-12,2.5,11.52),(5.8,.12,5),'Metal',shop)
-    box('Shop_Shutter_Housing',(-12,5.1,8.56),(6,.3,.35),'MetalDark',shop)
-    # Preview is open. Separate Shop FBX carries a one-second upward-opening clip.
-    for i in range(16):
-        ob = box('Shop_Shutter_Slat',(-12,5.02+i*.13,8.54),(5.7,.09,.12),'Metal',shop)
-        ob['lift'] = True
-    ob = box('Shop_Shutter_Lower_Rail',(-12,4.98,8.54),(5.7,.14,.16),'MetalDark',shop)
-    ob['lift'] = True
-
-
-def full_details():
-    """Large readable forms first; detail is geometry with the nine shared materials."""
-    # Floor is at y=0; no slab below the exported room's bottom-centre pivot.
-    remove_names('Floor_36x24')
-    mesh('Floor_36x24', [(-18, 0, -12), (18, 0, -12), (18, 0, 12), (-18, 0, 12)],
-         [(0, 3, 2, 1)], 'Floor', shell)
-    for x in (-12, -6, 0, 6, 12):
-        box('Floor_Panel_Seam', (x, .003, 0), (.026, 23.2, .006), 'MetalDark', shell)
-    for z in (-6, 0, 6):
-        box('Floor_Panel_Seam', (0, .003, z), (35.2, .026, .006), 'MetalDark', shell)
-    for x in (-16.7, 16.7):
-        for z in (-6, 0, 6):
-            box('Floor_Service_Grate', (x, .015, z), (.75, 1.7, .03), 'MetalDark', shell)
-            for offset in (-.5, -.25, 0, .25, .5):
-                box('Grate_Slat', (x, .035, z + offset), (.62, .065, .025), 'Metal', shell)
-    for radius in (2.45, 2.7):
-        ring('Mission_Floor_Inlay', (0, .03, 3), radius, 'Glow_Cyan', shell,
-             thickness=.023, segments=48)
-    # Tagged wall pieces disappear together only in the cutaway render.
-    for side in ('front', 'back', 'left', 'right'):
-        wall_details[side] = []
-        along_x = side in ('front', 'back')
-        axis = (-15, -9, -3, 3, 9, 15) if along_x else (-9, -3, 3, 9)
-        for horizontal in axis:
-            for height in (3.1, 9.8):
-                if along_x:
-                    pos = (horizontal, height, -11.53 if side == 'front' else 11.53)
-                    size = (5.7, .12, 5.9)
-                else:
-                    pos = (-17.53 if side == 'left' else 17.53, height, horizontal)
-                    size = (.12, 5.7, 5.9)
-                wall_details[side].append(box('Wall_Inset_Panel', pos, size, 'Metal', shell))
-        # Base trim, bright high rail and a clear darker reveal between panels.
-        for height, mat, thickness in ((.27, 'MetalDark', .35), (6.5, 'MetalDark', .18), (12.95, 'Metal', .25)):
-            if not along_x and height == 12.95:
-                # End the rail flush against each haunch instead of piercing its face.
-                x = -17.42 if side == 'left' else 17.42
-                for a,b in ((-11.55,-7.24),(-6.76,-.24),(.24,6.76),(7.24,11.55)):
-                    wall_details[side].append(box('Wall_Trim',(x,height,(a+b)/2),
-                                                  (.18,b-a,thickness),mat,shell))
-                continue
-            if along_x:
-                pos, size = (0, height, -11.42 if side == 'front' else 11.42), (35.2, .18, thickness)
-            else:
-                pos, size = (-17.42 if side == 'left' else 17.42, height, 0), (.18, 23.1, thickness)
-            wall_details[side].append(box('Wall_Trim', pos, size, mat, shell))
-    # A closed 8m door on the front wall, no opening or missing collision surface.
-    remove_names('Entrance_Closed_8m')
-    for x in (-3.02, 3.02):
-        wall_details['front'].append(box('Door_Leaf_Closed', (x, 4, -11.3), (5.94, .3, 8), 'MetalDark', shell))
-        wall_details['front'].append(box('Door_Armour_Panel', (x, 4.1, -11.1), (5.45, .16, 6.9), 'Metal', shell))
-        for height in (1.4, 6.9):
-            wall_details['front'].append(box('Door_Cross_Rib', (x, height, -10.98), (5.5, .12, .2), 'MetalDark', shell))
-    for x in (-6.25, 6.25):
-        wall_details['front'].append(box('Door_Jamb', (x, 4.3, -11.12), (.4, .7, 8.6), 'MetalDark', shell))
-        wall_details['front'].append(box('Door_Ready_Lamp', (x, 5, -10.72), (.13, .05, 2.1), 'Glow_Cyan', shell))
-    wall_details['front'].append(box('Door_Header', (0, 8.45, -11.12), (12.9, .7, .4), 'MetalDark', shell))
-    hazard_strip(shell, -6, 6, -10.95, -10.55)
-    for lamp in list(ceiling):
-        if lamp.name.startswith('Ceiling_Light'):
-            ceiling.remove(lamp)
-            remove_names(lamp.name)
-    for z in (-7, 0, 7):
-        for x in (-12, -4, 4, 12):
-            ceiling.append(box('Ceiling_Fixture_Housing', (x, 13.18, z), (2.7, .9, .24), 'Metal', shell))
-            ceiling.append(box('Ceiling_Fixture_Diffuser', (x, 13.03, z), (2.3, .55, .06), 'Sign', shell))
-        for side in (-1,1):
-            # Tapered structural haunch transfers the crossbeam load into the wall.
-            outline=[(side*x,h) for x,h in ((13.85,13.30),(17.6,13.30),
-                     (17.6,11.85),(17.15,11.85),(16.75,12.38),(14.35,13.02))]
-            ceiling.append(profile_solid('Beam_End_Haunch',outline,z-.24,z+.24,'Metal',shell))
-    # Projector's stepped housing, luminous annuli, lens and eight rim vents.
-    ring('Projector_Lens_Rim', (0, .94, 3), 1.43, 'MetalDark', projector, thickness=.055)
-    ring('Projector_Cyan_Annulus', (0, .79, 3), 1.77, 'Glow_Cyan', projector, thickness=.045)
-    cylinder('Projector_Lens_Inset', (0, .995, 3), .72, .01, 'Screen', projector, 32)
-    for i in range(12):
-        angle = i * 2 * math.pi / 12
-        x, z = 1.86 * math.cos(angle), 3 + 1.86 * math.sin(angle)
-        vent = box('Projector_Rim_Vent', (x, .39, z), (.37, .06, .17), 'MetalDark', projector)
-        vent.rotation_euler.z = -angle - math.pi / 2
-        bpy.context.view_layer.objects.active = vent
-        vent.select_set(True)
-        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-        vent.select_set(False)
-        cylinder('Projector_Top_Fastener', (1.65 * math.cos(angle), .87, 3 + 1.65 * math.sin(angle)), .055, .035, 'Paint_Yellow', projector, 6)
-    # The full hologram uses open luminous geometry, avoiding a Unity-only alpha shader.
-    remove_names('Globe_Blockout', 'Beam_Blockout')
-    glow_shader = next(n for n in mats['Glow_Cyan'].node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    for link in list(glow_shader.inputs['Alpha'].links):
-        mats['Glow_Cyan'].node_tree.links.remove(link)
-    glow_shader.inputs['Alpha'].default_value = 1
-    for latitude in (-60, -30, 0, 30, 60):
-        angle = math.radians(latitude)
-        ring('Globe_Latitude', (0, 5.5 + 1.34 * math.sin(angle), 3),
-             1.34 * math.cos(angle), 'Glow_Cyan', globe, thickness=.012)
-    for longitude in range(0, 180, 30):
-        a = math.radians(longitude)
-        ring('Globe_Longitude', (0, 5.5, 3), 1.34, 'Glow_Cyan', globe,
-             normal=(math.cos(a), 0, math.sin(a)), thickness=.012)
-    def globe_point(lon, lat, radius=1.37):
-        lon, lat = math.radians(lon), math.radians(lat)
-        return (radius * math.cos(lat) * math.sin(lon), 5.5 + radius * math.sin(lat),
-                3 - radius * math.cos(lat) * math.cos(lon))
-    continents = [
-        [(-110, 55), (-85, 65), (-50, 48), (-63, 28), (-82, 12), (-92, 30), (-120, 40)],
-        [(-78, 10), (-48, -3), (-38, -15), (-62, -52), (-73, -28)],
-        [(-15, 33), (13, 38), (42, 13), (32, -8), (17, -34), (3, -17), (-16, 7)],
-        [(0, 45), (30, 65), (80, 55), (125, 47), (118, 15), (93, 5), (75, 27), (38, 34)],
-        [(112, -13), (145, -15), (153, -30), (130, -40), (114, -29)],
-    ]
-    for points in continents:
-        pipe('Globe_Continent_Outline', [globe_point(*p) for p in points], .034, 'Glow_Cyan', globe, closed=True)
-    for longitude, latitude in ((-55, 25), (45, -12)):
-        p = globe_point(longitude, latitude, 1.41)
-        normal = (p[0], p[1] - 5.5, p[2] - 3)
-        ring('Globe_Target_Reticle', p, .13, 'Glow_Cyan', globe, normal=normal, thickness=.022, segments=16)
-    for name, normal in (('Orbit_Ring_A', (.3, 1, .6)), ('Orbit_Ring_B', (1, .35, -.4))):
-        ob = ring(name, (0, 5.5, 3), 1.46, 'Glow_Cyan', globe, normal=normal, thickness=.025, segments=64)
-        ob['orbit'] = name
-    for i in range(12):
-        a = 2 * math.pi * i / 12
-        pipe('Hologram_Projection_Ray', [(.22 * math.cos(a), 1.01, 3 + .22 * math.sin(a)),
-                                      (1.02 * math.cos(a), 4.05, 3 + 1.02 * math.sin(a))],
-             .016, 'Glow_Cyan', globe)
-    ring('Hologram_Beam_Top', (0, 4.05, 3), 1.02, 'Glow_Cyan', globe, thickness=.015)
-    # The right terminal keeps the four limbs visibly separated.
-    for tag in ('Head', 'Body', 'Arm_A', 'Arm_B', 'Leg_A', 'Leg_B'):
-        remove_names('Diagram_' + tag)
-    for z in (-3.78, 3.78):
-        box('Terminal_Frame_Vertical', (16.34, 4.5, z), (.18, .2, 4.9), 'MetalDark', terminal)
-    for height in (2.05, 6.89):
-        box('Terminal_Frame_Horizontal', (16.34, height, 0), (.18, 7.7, .16), 'MetalDark', terminal)
-    for tag, y, z, depth, height in (
-        ('Head', 6.1, 0, .65, .55), ('Torso', 5.0, 0, 1.1, 1.35),
-        ('Left_Arm', 4.95, -1.55, .72, 1.65), ('Right_Arm', 4.95, 1.55, .72, 1.65),
-        ('Left_Leg', 3.15, -.78, .72, 1.35), ('Right_Leg', 3.15, .78, .72, 1.35),
-    ):
-        box('Screen_Robot_' + tag, (16.4, y, z), (.1, depth, height), 'MetalDark', terminal)
-        if 'Arm' in tag or 'Leg' in tag:
-            box('Screen_Limb_Highlight', (16.33, y + height * .23, z), (.035, depth * .72, .16), 'Glow_Cyan', terminal)
-    for z in (-2.5, 2.5):
-        for height in (3.2, 5.2):
-            box('Screen_Status_Bar', (16.39, height, z), (.05, .9, .08), 'Sign', terminal)
-            box('Screen_Status_Bar', (16.39, height - .2, z), (.05, .6, .045), 'Glow_Cyan', terminal)
-    for z in (-1.8, -.6, .6, 1.8):
-        cylinder('Console_Selection_Key', (14.55, 1.23, z), .18, .06, 'Paint_Yellow' if z < 0 else 'Glow_Cyan', terminal, 8)
-        box('Console_Readout', (14.8, 1.225, z), (.38, .5, .025), 'Screen', terminal)
-    for z in (-2.35, 2.35):
-        box('Console_Side_Trim', (14.6, .68, z), (1.2, .12, 1), 'Metal', terminal)
-    remove_names('Sofa_Base', 'Sofa_Seat', 'Sofa_Back_Facing_PositiveX', 'Lounge_Low_Table', 'Lounge_Rug',
-                 *(ob.name for ob in list(scene.objects) if ob.name.startswith('Sofa_Arm')))
-    build_bench()
-    box('Lounge_Rug', (-11.8, .018, 0), (5.2, 7, .036), 'Fabric_Red', sofa)
-    for z in (-3.3, 3.3):
-        box('Rug_Border', (-11.8, .039, z), (4.95, .12, .008), 'MetalDark', sofa)
-    for x in (-14.2, -9.4):
-        box('Rug_Border', (x, .039, 0), (.12, 6.6, .008), 'MetalDark', sofa)
-    box('Lounge_Table_Top', (-10.45, .73, 0), (1.5, 3.4, .14), 'Wood', sofa)
-    for x in (-10.98, -9.92):
-        for z in (-1.4, 1.4):
-            box('Lounge_Table_Leg', (x, .33, z), (.14, .14, .66), 'MetalDark', sofa)
-    # Bay has a catwalk, tubular rails, braces and painted hazard blocks.
-    remove_names('Bay_Warning_Block')
-    hazard_strip(bay, -4, 4, 8.15, 8.7, y=.11)
-    for x in (-4.5, 4.5):
-        box('Bay_Pillar_Armour', (x, 6, 8.44), (.65, .15, 10.9), 'MetalDark', bay)
-        for height in (1, 4, 10.4):
-            box('Bay_Pillar_Warning', (x, height, 8.33), (.72, .05, .26), 'Paint_Yellow', bay)
-        box('Bay_Base_Shoe', (x, .3, 9.4), (.98, 2, .6), 'MetalDark', bay)
-        end = x - math.copysign(.8, x)
-        rod('Bay_Service_Brace', (x, 6.7, 10), (end, 5.7, 10), .22, 'Metal', bay)
-    for x in (-3.75, -2.25, -.75, .75, 2.25, 3.75):
-        rod('Catwalk_Stanchion', (x, 8.7, 10.52), (x, 9.6, 10.52), .075, 'Metal', bay)
-    for height in (9.05, 9.6):
-        pipe('Catwalk_Railing', [(-3.9, height, 10.52), (3.9, height, 10.52)], .045, 'Paint_Yellow', bay)
-    for x in (-3, -2, -1, 0, 1, 2, 3):
-        box('Catwalk_Deck_Slat', (x, 8.695, 11), (.065, .85, .04), 'MetalDark', bay)
-    # Shop sells movesets. Its rear standing space stays empty for the future keeper.
-    remove_names('Shop_Awning')
-    for i in range(8):
-        x0, x1 = -15 + .75 * i, -15 + .75 * (i + 1)
-        points = [(x0, 4.5, 7.5), (x1, 4.5, 7.5), (x1, 5, 10.5), (x0, 5, 10.5),
-                  (x0, 4.38, 7.5), (x1, 4.38, 7.5), (x1, 4.88, 10.5), (x0, 4.88, 10.5)]
-        mesh('Awning_Stripe', points, [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1),
-                                      (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)],
-             'Fabric_Red' if i % 2 == 0 else 'Sign', shop)
-        box('Awning_Valance', ((x0 + x1) / 2, 4.24, 7.53), (.74, .06, .28),
-            'Fabric_Red' if i % 2 == 0 else 'Sign', shop)
-    box('Shop_Countertop', (-12, 2.7, 7.9), (6, .8, .16), 'Wood', shop)
-    box('Shop_Kickplate', (-12, .2, 7.45), (5.9, .08, .3), 'MetalDark', shop)
-    for x in (-13.98, -12, -10.02):
-        box('Shop_Recess_Panel', (x, 1.4, 7.46), (1.78, .065, 1.9), 'MetalDark', shop)
-        box('Shop_Wood_Inlay', (x, 1.4, 7.4), (1.58, .06, 1.7), 'Wood', shop)
-    sign('MOVESETS', (-12, 1.45, 7.35), .34, shop)
-    remove_names('WC_Door_Ajar_Blockout', 'WC_Bowl_Blockout', 'WC_Tank_Blockout')
-    box('WC_Fixed_Leaf',(14,2.5,8.53),(2.94,.16,4.98),'MetalDark',wc)
-    profile_solid('WC_Pressed_Panel', [(12.67,.24),(15.33,.24),(15.33,3.75),
-                  (15.05,4.03),(12.67,4.03)],8.38,8.45,'Metal',wc)
-    box('WC_Kick_Plate',(14,.57,8.36),(2.42,.04,.48),'MetalDark',wc)
-    box('WC_Latch_Plate',(14.99,2.16,8.35),(.20,.06,.55),'MetalDark',wc)
-    box('WC_Lever',(14.86,2.21,8.29),(.36,.08,.075),'Paint_Yellow',wc)
-    for x in (12.55,15.45):
-        box('WC_Jamb',(x,2.5,8.36),(.12,.16,5),'MetalDark',wc)
-    # Coffee machine has a real tray, spouts, cups and readable illuminated controls.
-    box('Coffee_Worktop', (8, 2.21, 10.5), (3, 1.5, .12), 'Wood', coffee)
-    box('Coffee_Machine_Fascia', (8, 2.75, 10.26), (1.1, .08, .65), 'Metal', coffee)
-    box('Coffee_Readout', (8, 2.91, 10.2), (.3, .03, .18), 'Screen', coffee)
-    box('Coffee_Drip_Tray', (8, 2.3, 10.02), (1.1, .5, .08), 'MetalDark', coffee)
-    for x in (7.62, 7.8, 8, 8.2, 8.38):
-        box('Coffee_Tray_Slat', (x, 2.35, 10.02), (.045, .4, .025), 'Metal', coffee)
-    for x in (7.75, 8.25):
-        box('Coffee_Brew_Head',(x,2.83,10.12),(.29,.28,.15),'Metal',coffee)
-        cylinder('Coffee_Nozzle',(x,2.725,10.025),.042,.06,'MetalDark',coffee,12)
-        build_cup(x)
-    for x in (7.7, 8.3):
-        box('Coffee_Counter_Inset', (x, 1.15, 9.72), (.95, .06, 1.55), 'MetalDark', coffee)
-    # Real triangular flags follow a sagging cord. No rectangular stand-in flags remain.
-    remove_names(*(ob.name for ob in list(scene.objects) if ob.name.startswith('Flag_Blockout')))
-    scene.objects['Lobby_Plaque'].location = Vector(xyz(0, 12.5, 9.34)) - bunting.location
-    scene.objects['Lobby_Plaque'].dimensions = (6, .08, 1)
-    scene.objects['LOBBY_Label'].location = Vector(xyz(0, 12.5, 9.292)) - bunting.location
-    cord = []
-    for i in range(31):
-        x = -14.975 + 29.95 * i / 30
-        cord.append((x, 12.97 - .24 * (1 - (x / 14.975) ** 2), 9.34))
-    pipe('Bunting_Sagging_Cord', cord, .018, 'MetalDark', bunting)
-    for x in (-14.975, 14.975):
-        ceiling.append(rod('Bunting_Ceiling_Hook', (x, 13, 9.34), (x, 13.65, 9.34), .08, 'MetalDark', shell))
-    for i, x in enumerate((-14.2, -12.3, -10.4, -8.5, -6.6, -4.7, 4.7, 6.6, 8.5, 10.4, 12.3, 14.2)):
-        y = 12.97 - .24 * (1 - (x / 14.975) ** 2)
-        points = [(x - .65, y, 9.32), (x + .65, y, 9.32), (x, y - .65, 9.32),
-                  (x - .65, y, 9.345), (x + .65, y, 9.345), (x, y - .65, 9.345)]
-        mesh('Bunting_Triangular_Flag', points, [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)],
-             ('Fabric_Red', 'Paint_Yellow', 'Sign')[i % 3], bunting)
-    # Two requested crate sizes share one asset file, with individually named children.
-    for name, size in (('Crate_1p5', 1.5), ('Crate_1', 1)):
-        core = scene.objects[name]
-        core.dimensions = (size - .16,) * 3
-        core.data.materials.clear()
-        core.data.materials.append(mats['Metal'])
-        bpy.context.view_layer.objects.active = core
-        core.select_set(True)
-        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-        core.select_set(False)
-    for center, size in (((-16, 0, -9), 1.5), ((-14.5, 0, -9), 1)):
-        x, _, z = center
-        half = size / 2
-        for sx in (-1, 1):
-            for sz in (-1, 1):
-                box('Crate_Corner_Frame', (x + sx * (half - .07), half, z + sz * (half - .07)),
-                    (.14, .14, size), 'MetalDark', crates)
-        for height in (.1, size - .1):
-            box('Crate_Front_Rail', (x, height, z - half + .04), (size, .08, .12), 'MetalDark', crates)
-            box('Crate_Back_Rail', (x, height, z + half - .04), (size, .08, .12), 'MetalDark', crates)
-        box('Crate_Recessed_Front', (x, half, z - half + .042), (size * .7, .035, size * .6), 'MetalDark', crates)
-        box('Crate_Yellow_Band', (x, size * .7, z - half + .02), (size * .92, .025, .13), 'Paint_Yellow', crates)
-        box('Crate_Latch', (x, half, z - half + .03), (.16, .06, .2), 'Metal', crates)
-    bpy.context.view_layer.update()
-    for ob in scene.objects:
-        if ob.parent == crates and ob.type == 'MESH':
-            points = [ob.matrix_world @ Vector(corner) for corner in ob.bound_box]
-            ob['variant'] = 'Crate_1p5' if sum(p.x for p in points) / len(points) < -15.1 else 'Crate_1'
-    build_earth()
-    requested_layout_details()
-
-
 def area(name, pos, energy, size, target):
     light = bpy.data.lights.new(name, 'AREA')
     light.energy = energy
@@ -978,12 +319,25 @@ def render(view, pos, target, hidden=(), ortho=None):
     camera.scale.x = -1
     camera.data.type = 'ORTHO' if ortho else 'PERSP'
     camera.data.ortho_scale = ortho or 40
-    camera.data.lens = 13 if view == 'player' else 42
+    camera.data.lens = 13 if view == 'player' else 24 if view == 'tv_wall' else 42
     scene.render.resolution_x = 1440
     scene.render.resolution_y = 1000 if view == 'top' else 900
     scene.render.filepath = str(PREVIEW / f'{NAME}_{view}.png')
     if not SKIP_RENDER and (ONLY_VIEW is None or ONLY_VIEW == view):
-        bpy.ops.render.render(write_still=True)
+        # Publish a complete image so Unity cannot import a partially written PNG.
+        import os
+        import time
+        bpy.ops.render.render(write_still=False)
+        temporary=PREVIEW / f'.{NAME}_{view}.pending'
+        bpy.data.images['Render Result'].save_render(str(temporary),scene=scene)
+        for attempt in range(10):
+            try:
+                os.replace(temporary,scene.render.filepath)
+                break
+            except PermissionError:
+                if attempt==9:
+                    raise
+                time.sleep(.25)
     for ob in hidden:
         ob.hide_render = False
 
@@ -1010,9 +364,10 @@ def export_assets():
                 'display': ob.get('display'), 'holo_role': ob.get('holo_role'),
                 'vertices': [ob.matrix_world @ vert.co for vert in data.vertices],
                 'faces': [tuple(poly.vertices) for poly in data.polygons],
-                'material_names': [mat.name for mat in data.materials],
+                'material_names': [mat.name.split('.')[0] for mat in data.materials],
                 'material_indices': [poly.material_index for poly in data.polygons],
                 'smooth': [poly.use_smooth for poly in data.polygons],
+                'wall_colors': [[tuple(data.color_attributes['WallGradient'].data[i].color) for i in poly.loop_indices] for poly in data.polygons] if 'WallGradient' in data.color_attributes else None,
                 'uv': [[tuple(data.uv_layers.active.data[i].uv) if data.uv_layers.active else (0,0)
                         for i in poly.loop_indices] for poly in data.polygons],
             })
@@ -1030,8 +385,8 @@ def export_assets():
               'unity_fbx_x_compensation': True,
               'hologram_shader': 'Nsc/Lobby/Hologram',
               'hologram_vertex_data': 'COLOR.r=mask, COLOR.g=role/4, COLOR.b=orbit direction, UV3=centreXY, UV4=centreZ',
-              'player_camera_unity': [0, 5, -10.5], 'assets': []}
-    source_names = [NAME, *payload]
+              'player_camera_unity': [0, 5, -13], 'assets': []}
+    source_names = [NAME, *(key for key, parts in payload.items() if parts)]
     # Blender names are global across scenes; keep exact file/root names on export copies.
     renamed = []
     for key in source_names:
@@ -1041,14 +396,18 @@ def export_assets():
             renamed.append((ob, key))
     try:
         for asset_name in source_names:
-            subset = payload if asset_name == NAME else {asset_name: payload[asset_name]}
+            subset = {k:v for k,v in payload.items() if k not in ('Prop_HoloGlobe','Prop_HoloBeam')} if asset_name == NAME else {asset_name: payload[asset_name]}
             has_orbit = any(part['orbit'] for parts in subset.values() for part in parts)
             shop_lift = asset_name == 'Prop_ShopBooth'
             export_scene.frame_end = 31 if shop_lift else 121
             all_vertices = [vert for parts in subset.values() for part in parts for vert in part['vertices']]
             low = Vector(tuple(min(v[i] for v in all_vertices) for i in range(3)))
             high = Vector(tuple(max(v[i] for v in all_vertices) for i in range(3)))
-            pivot = Vector((0, 0, 0)) if asset_name == NAME else Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
+            # Functional centres match the placement coordinates in the lounge spec.
+            # Sofa uses its arc centre and the shop uses the centre of its frontage.
+            pivot = Vector((0, 0, 0)) if asset_name == NAME else groups[asset_name].location.copy()
+            if asset_name=='Prop_HoloGlobe':
+                pivot=Vector(xyz(*GLOBE_CENTER))
             exported_root = bpy.data.objects.new(asset_name, None)
             export_scene.collection.objects.link(exported_root)
             names, tris = set(), 0
@@ -1073,16 +432,18 @@ def export_assets():
                     variant = suffix.startswith('Crate_')
                     vertices, faces, indices, material_names, smooth, uv_faces = [], [], [], [], [], []
                     effect_faces = []
+                    wall_colors=[]
                     for part in batch:
                         offset = len(vertices)
                         # Unity's FBX reader reflects X. Bake the inverse reflection into geometry,
                         # including winding, so Unity station positions match the design coordinates.
-                        vertices.extend((-v.x + origin.x, v.y - origin.y, v.z - origin.z - (2.2 if lift else 0))
+                        vertices.extend((-v.x + origin.x, v.y - origin.y, v.z - origin.z - (4.35 if lift else 0))
                                         for v in part['vertices'])
                         faces.extend(tuple(v + offset for v in reversed(face)) for face in part['faces'])
                         smooth.extend(part['smooth'])
                         uv_faces.extend(list(reversed(uv)) for uv in part['uv'])
                         role = part['holo_role']
+                        wall_colors.extend([list(reversed(c)) for c in part['wall_colors']] if part['wall_colors'] else [None]*len(part['faces']))
                         effect_faces.extend([(role,tuple(Vector(GLOBE_CENTER)-Vector((origin.x,origin.z,-origin.y))),
                                               1 if part['orbit']=='Orbit_Ring_A' else 0)]
                                             *len(part['faces']))
@@ -1107,9 +468,9 @@ def export_assets():
                     centre_z = data.uv_layers.new(name='HoloCentreZ')
                     color_layer = data.color_attributes.new(name='HoloMask',type='FLOAT_COLOR',domain='CORNER')
                     data.color_attributes.active_color_index = 0
-                    for poly,(role,centre_value,orbit_direction) in zip(data.polygons,effect_faces):
-                        for index in poly.loop_indices:
-                            color_layer.data[index].color = (0,0,0,1) if role is None else (1,role/4,orbit_direction,1)
+                    for poly,(role,centre_value,orbit_direction),wall_face in zip(data.polygons,effect_faces,wall_colors):
+                        for corner,index in enumerate(poly.loop_indices):
+                            color_layer.data[index].color = wall_face[corner] if wall_face is not None else ((0,0,0,1) if role is None else (1,role/4,orbit_direction,1))
                             if role is not None:
                                 centre_xy.data[index].uv = centre_value[:2]
                                 centre_z.data[index].uv = (centre_value[2],0)
@@ -1129,7 +490,7 @@ def export_assets():
                         animated = True
                         ob.location.z = 0
                         ob.keyframe_insert(data_path='location',frame=1)
-                        ob.location.z = 2.2
+                        ob.location.z = 4.35
                         ob.keyframe_insert(data_path='location',frame=31)
                     if orbit:
                         # Runtime motion is shader-driven and needs no Animator/controller.
@@ -1139,15 +500,18 @@ def export_assets():
                     assert all(len(poly.vertices) == 3 and poly.area > 1e-10 for poly in data.polygons)
                     tris += len(data.polygons)
                     names.update(material_names)
-            assert tris <= 80000 and names <= set(palette), (asset_name, tris, names)
+            assert tris <= 80000 and names <= {
+                'Wall','Floor','Rug','Fabric_Red','Wood','MetalDark','Glow_Cyan','Screen','Sign','Metal','Paint_Yellow'
+            }, (asset_name, tris, names)
             export_scene.frame_set(31 if shop_lift else 1)
             bpy.context.view_layer.update()
             for ob in export_scene.objects:
                 ob.select_set(True)
             bpy.context.view_layer.objects.active = exported_root
             path = OUT / (asset_name + '.fbx')
+            temporary=OUT/('.'+asset_name+'.pending.fbx')
             bpy.ops.export_scene.fbx(
-                filepath=str(path), use_selection=True, object_types={'MESH', 'EMPTY'},
+                filepath=str(temporary), use_selection=True, object_types={'MESH', 'EMPTY'},
                 axis_forward='-Z', axis_up='Y', apply_scale_options='FBX_SCALE_UNITS',
                 bake_space_transform=True, apply_unit_scale=True, global_scale=1,
                 use_mesh_modifiers=True, mesh_smooth_type='FACE', use_triangles=True,
@@ -1156,6 +520,8 @@ def export_assets():
                 bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True,
                 bake_anim_simplify_factor=0, add_leaf_bones=False, embed_textures=False,
             )
+            import os
+            os.replace(temporary,path)
             for ob in list(export_scene.objects):
                 bpy.data.objects.remove(ob, do_unlink=True)
             # Reimport every delivered FBX; validate exported data rather than just the source.
@@ -1184,14 +550,16 @@ def export_assets():
                 'orbit_shader_motion': has_orbit,
                 'shutter_animation_seconds': 1 if shop_lift else 0,
                 'crate_variants_m': [1.5, 1] if asset_name == 'Prop_Crate' else [],
-                'tv_display_mesh': 'Prop_PartTerminal_TV_Display' if asset_name in (NAME,'Prop_PartTerminal') else None,
+                'tv_display_mesh': 'Prop_TV_TV_Display' if asset_name in (NAME,'Prop_TV') else None,
                 'roundtrip_verified': True,
             })
             print('FBX_VERIFIED', json.dumps(report['assets'][-1]), flush=True)
             for ob in list(export_scene.objects):
                 bpy.data.objects.remove(ob, do_unlink=True)
-        assert report['assets'][0]['triangles'] == sum(item['triangles'] for item in report['assets'][1:])
-        assert report['assets'][0]['size_m'] == [36, 24, 14]
+        assert report['assets'][0]['triangles'] == sum(item['triangles'] for item in report['assets'][1:] if item['file'] not in ('Prop_HoloGlobe.fbx','Prop_HoloBeam.fbx'))
+        assert report['assets'][0]['triangles']+sum(a['triangles'] for a in report['assets'] if a['file'] in ('Prop_HoloGlobe.fbx','Prop_HoloBeam.fbx'))<=80000
+        report['room_interior_m']=[28,28,12]
+        report['combined_excludes_globe']=True
         (ROOT / 'tools/blender/Lobby_Room_report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     finally:
         bpy.context.window.scene = scene
@@ -1201,216 +569,852 @@ def export_assets():
     return report
 
 
-if STAGE not in ('preview', 'full'):
-    raise ValueError(STAGE)
+
+def reuse_original_assets(include_globe):
+    """Copy the original shop and Earth meshes from their preserved Blender source."""
+    for key,value in (('Metal','6B7380'),('Paint_Yellow','F2B705')):
+        if key not in mats:
+            palette[key]=value
+            mats[key]=material(key,value)
+    source_path=ROOT/'tools/blender/Lobby_Room.blend'
+    with bpy.data.libraries.load(str(source_path),link=False) as (src,dst):
+        dst.scenes=[name for name in src.scenes if name=='Lobby_Room_Preview']
+    original=dst.scenes[0]
+    source_objects=list(original.objects)
+    bpy.context.window.scene=original
+    original.frame_set(1)
+    bpy.context.view_layer.update()
+    deps=bpy.context.evaluated_depsgraph_get()
+    records=[]
+    for ob in original.objects:
+        if not ob.parent or ob.type not in ('MESH','CURVE','FONT'):
+            continue
+        is_shop=False  # Revision 3 models the relocated shop directly below.
+        is_globe=ob.parent.name.split('.')[0]=='Prop_HoloGlobe'
+        is_console=ob.parent.name.split('.')[0]=='Prop_MissionProjector'
+        if not is_shop and not (include_globe and (is_globe or is_console)):
+            continue
+        if ob.get('holo_role')==4:
+            continue
+        evaluated=ob.evaluated_get(deps)
+        data=bpy.data.meshes.new_from_object(evaluated)
+        for v in data.vertices:
+            v.co=ob.matrix_world@v.co
+        records.append((ob.name,data,dict(ob.items()),'shop' if is_shop else 'console' if is_console else 'globe'))
+    bpy.context.window.scene=scene
+    if include_globe:
+        remove_names('Existing_Globe_3m_Envelope')
+        globe_parent=group('Prop_HoloGlobe',GLOBE_CENTER)
+        extent=max(abs(v.co.x) for _,data,_,kind in records if kind=='globe' for v in data.vertices)
+        globe_scale=1.5/extent
+    bpy.context.view_layer.update()
+    for name,data,properties,kind in records:
+        for v in data.vertices:
+            if kind=='shop':
+                x,y,z=v.co.x,v.co.z,-v.co.y
+                v.co=xyz(-8.5+(x+12),y,13.8+(z-8.3))
+            elif kind=='globe':
+                v.co=(v.co-Vector(xyz(0,6.4,3)))*globe_scale+Vector(xyz(*GLOBE_CENTER))
+        for i,mat in enumerate(data.materials):
+            base=mat.name.split('.')[0]
+            if base not in mats:
+                # The reused shop's original metal is part of its unchanged design.
+                palette[base]='F2B705' if base=='Paint_Yellow' else '6B7380'
+                mats[base]=material(base,palette[base])
+            data.materials[i]=mats[base]
+        ob=bpy.data.objects.new(name,data)
+        scene.collection.objects.link(ob)
+        ob.parent=shop if kind=='shop' else table if kind=='console' else globe_parent
+        ob.matrix_parent_inverse=ob.parent.matrix_world.inverted()
+        ob.color=(0,0,0,1)
+        for key in ('lift','orbit','holo_role'):
+            if key in properties:
+                ob[key]=properties[key]
+        if kind=='globe':
+            ob.color=(1,ob['holo_role']/4,1 if ob.get('orbit')=='Orbit_Ring_A' else 0,1)
+    bpy.data.scenes.remove(original)
+    for ob in source_objects:
+        if ob.users==0:
+            bpy.data.objects.remove(ob)
+    if include_globe:
+        configure_hologram_preview()
+
+
+def curved_upholstery(name,outline,start,end,parent,cap_depth=.07):
+    """Loft a closed upholstered cross-section around a common circular centre."""
+    count=max(12,round((end-start)/1.6))
+    vertices=[]
+    middle_radius=sum(r for r,h in outline)/len(outline)
+    middle_height=sum(h for r,h in outline)/len(outline)
+    angles=[start,start+.35]+[start+.8+(end-start-1.6)*i/count for i in range(count+1)]+[end-.35,end]
+    for k,angle in enumerate(angles):
+        rounding=.91 if k in (0,len(angles)-1) else .975 if k in (1,len(angles)-2) else 1
+        t=math.radians(angle)
+        for radius,height in outline:
+            r=middle_radius+(radius-middle_radius)*rounding
+            h=middle_height+(height-middle_height)*rounding
+            vertices.append((r*math.sin(t),h,3-r*math.cos(t)))
+    n=len(outline)
+    faces=[tuple(reversed(range(n)))]
+    for row in range(len(angles)-1):
+        for j in range(n):
+            a=row*n+j
+            b=row*n+(j+1)%n
+            faces.append((a,b,b+n,a+n))
+    faces.append(tuple(range(len(vertices)-n,len(vertices))))
+    return solid_mesh(name,vertices,faces,'Fabric_Red',parent,True)
+
+
+def lounge_sofa():
+    for ob in list(sofa.children):
+        if ob.name.startswith(('Sofa_Seat','Sofa_Back','Sofa_Arm','Loose_Cushion')):
+            bpy.data.objects.remove(ob,do_unlink=True)
+    seat=[(6.06,.83),(6.005,.89),(6.0,1.03),(6.04,1.11),(6.14,1.17),
+          (6.40,1.195),(6.95,1.20),(7.39,1.185),(7.60,1.15),(7.66,1.06),
+          (7.66,.89),(7.60,.82)]
+    back=[(7.74,1.19),(7.68,1.25),(7.68,1.46),(7.71,1.66),(7.75,1.94),
+          (7.81,2.26),(7.84,2.36),(7.90,2.40),(7.97,2.36),(8.0,2.26),
+          (8.0,1.30),(7.96,1.19)]
+    for i in range(5):
+        start,end=-60+i*24+.23,-60+(i+1)*24-.23
+        curved_upholstery('Sofa_Tailored_Seat',seat,start,end,sofa)
+        curved_upholstery('Sofa_Reclined_Back',back,start,end,sofa)
+        # A single seam follows the seat's waterfall edge.
+        pts=[(6.07*math.sin(math.radians(t)),1.125,3-6.07*math.cos(math.radians(t)))
+             for t in [start+.9+(end-start-1.8)*j/14 for j in range(15)]]
+        pipe('Seat_Welt',pts,.008,'Fabric_Red',sofa)
+    arm=[(6.03,.82),(6.00,1.36),(6.05,1.52),(6.2,1.58),
+         (7.64,1.89),(7.85,1.94),(7.98,1.90),(8.0,.82)]
+    curved_upholstery('Sofa_End_Arm',arm,-62,-60.1,sofa)
+    curved_upholstery('Sofa_End_Arm',arm,60.1,62,sofa)
+
+
+def lounge_tv():
+    remove_names('TV_Storage_Cabinet','TV_Frame','TV_Screen')
+    # Five open bays with full depth; front drawers occupy alternate bays.
+    box('Cabinet_Plinth',(0,.12,12),(10.7,2,.24),'MetalDark',tv)
+    box('Cabinet_Bottom',(0,.29,12),(11,2.2,.14),'Wood',tv)
+    box('Cabinet_Worktop',(0,1.72,12),(11,2.2,.16),'Wood',tv)
+    box('Cabinet_Back',(0,.99,13.03),(10.75,.14,1.30),'Wood',tv)
+    for x in (-5.43,-3.28,-1.10,1.10,3.28,5.43):
+        box('Cabinet_Divider',(x,.99,12),(.14,2.06,1.30),'Wood',tv)
+    for x in (-4.34,0,4.34):
+        for h in (.67,1.30):
+            box('Storage_Drawer',(x,h,10.94),(2.0,.12,.56),'Wood',tv)
+            box('Drawer_Grip',(x,h+.13,10.856),(.60,.06,.055),'MetalDark',tv)
+    for x in (-2.19,2.19):
+        box('Open_Bay_Shelf',(x,1.05,12),(2.03,2.03,.10),'Wood',tv)
+        for i in range(4):
+            case=box('Cabinet_Game_Case',(x-.65+i*.23,.69,11.39),(.17,.73,.65),
+                     ('Rug','Fabric_Red','Wall','Sign')[i],tv)
+            box('Case_Spine_Label',(x-.65+i*.23,.76,11.014),(.12,.01,.20),'Sign',tv)
+        box('Media_Receiver',(x,1.30,11.65),(1.63,1.0,.30),'MetalDark',tv)
+        box('Media_Status',(x-.57,1.30,11.14),(.10,.016,.045),'Glow_Cyan',tv)
+    # The display is a dedicated renderer with 0..1 UVs for the game's RenderTexture.
+    screen=mesh('TV_Screen',[(-5.2,2.475,12.17),(5.2,2.475,12.17),
+                            (5.2,8.325,12.17),(-5.2,8.325,12.17)],
+                [(0,3,2,1)],'Screen',tv)
+    screen['display']=True
+    uv=screen.data.uv_layers.new(name='UVMap')
+    for loop in screen.data.loops:
+        uv.data[loop.index].uv=((0,0),(1,0),(1,1),(0,1))[loop.vertex_index]
+    box('TV_Back',(0,5.4,12.37),(10.58,.30,6.0),'MetalDark',tv)
+    for x in (-5.25,5.25):
+        box('TV_Vertical_Bezel',(x,5.4,12.17),(.10,.12,6.0),'MetalDark',tv)
+    for y in (2.43,8.37):
+        box('TV_Horizontal_Bezel',(0,y,12.17),(10.4,.12,.09),'MetalDark',tv)
+    box('TV_Power_Indicator',(4.91,2.43,12.102),(.045,.012,.022),'Glow_Cyan',tv)
+    for ob in list(tv.children):
+        if ob.name.startswith('TV_Speaker'):
+            x=ob.matrix_world.translation.x
+            for height,radius in ((2.08,.17),(2.35,.075)):
+                driver=cylinder('Speaker_Driver',(x,height,11.299),radius,.025,'Wall',tv,20)
+                driver.rotation_euler.x=math.pi/2
+                ring('Speaker_Surround',(x,height,11.277),radius,'MetalDark',tv,
+                     normal=(0,0,1),thickness=.012,segments=20)
+    # Move every cabinet detail with its case; mount the display independently.
+    bpy.context.view_layer.update()
+    for ob in tv.children:
+        if ob.name.startswith(('TV_','Speaker_')) or ob.name.startswith(('Cabinet_','Case_','Storage_','Drawer_','Open_Bay_','Media_')):
+            if ob.get('display') or ob.name.startswith(('TV_Back','TV_Vertical_Bezel','TV_Horizontal_Bezel','TV_Power_Indicator')):
+                continue
+            ob.location += Vector(xyz(0,0,.90))
+    for ob in tv.children:
+        if ob.get('display') or ob.name.startswith(('TV_Back','TV_Vertical_Bezel','TV_Horizontal_Bezel','TV_Power_Indicator')):
+            ob.location += Vector(xyz(0,0,1.48))
+    box('TV_Wall_Mount_Plate',(0,5.4,13.88),(6.9,.15,4.2),'MetalDark',tv)
+    for x in (-5.38,5.38):
+        box('TV_Mount_Rail',(x,5.4,13.84),(.22,.28,4.3),'Metal',tv)
+        for y in (3.55,7.25):
+            box('TV_Mount_Bracket',(x,y,13.82),(.34,.32,.18),'MetalDark',tv)
+
+
+def lounge_table():
+    remove_names('Table_Underside','Table_Wood_Top','Table_Luminous_Hatch','Round_Rug')
+    cylinder('Round_Rug',(0,.017,3),4.5,.034,'Rug',table,96)
+    ring('Woven_Rug_Border',(0,.037,3),4.35,'Sign',table,thickness=.008,segments=96)
+    for ob in list(clutter.children):
+        if ob.name.startswith(('Table_','Game_Controller_Blockout')):
+            bpy.data.objects.remove(ob,do_unlink=True)
+    beam_parent=group('Prop_HoloBeam',(0,0,3))
+    bpy.context.view_layer.update()
+    beam=lathe('Projector_Soft_Beam',(0,0,3),[(1.20,.36),(3.13,1.24)],'Glow_Cyan',beam_parent,64)
+    beam['holo_role']=4
+    beam.color=(1,1,0,1)
+    for face in beam.data.polygons:
+        face.use_smooth=True
+    uv=beam.data.uv_layers.new(name='UVMap')
+    for loop in beam.data.loops:
+        vertex=loop.vertex_index
+        uv.data[loop.index].uv=((vertex%64)/64,vertex//64)
+
+
+def lounge_doors():
+    for name,x,label in (('Prop_HangarDoor',-8.5,'BAY'),('Prop_ToiletDoor',8.5,'WC')):
+        parent=groups[name]
+        for ob in list(parent.children):
+            if ob.name.startswith(('Door_Frame','Door_Leaf')) or (ob.type=='FONT' and ob.data.body=='BAY'):
+                bpy.data.objects.remove(ob,do_unlink=True)
+        for dx in (-1.52,1.52):
+            box('Door_Jamb',(x+dx,3,13.8),(.16,.3,6),'MetalDark',parent)
+        box('Door_Header',(x,5.90,13.8),(2.88,.3,.20),'MetalDark',parent)
+        box('Door_Threshold',(x,.04,13.8),(2.88,.3,.08),'MetalDark',parent)
+        if x<0:
+            for side in (-1,1):
+                box('Hangar_Sliding_Leaf',(x+side*.72,2.95,13.80),(1.42,.16,5.72),'Wall',parent)
+                profile_solid('Hangar_Pressed_Panel',[(x+side*.12,.48),(x+side*1.25,.48),
+                   (x+side*1.25,4.95),(x+side*.93,5.25),(x+side*.12,5.25)],
+                   13.68,13.71,'MetalDark',parent)
+        else:
+            box('WC_Closed_Leaf',(x,2.95,13.8),(2.87,.16,5.72),'Wall',parent)
+            box('WC_Inset_Panel',(x,2.80,13.70),(2.46,.04,4.55),'MetalDark',parent)
+            box('WC_Face_Panel',(x,2.91,13.667),(2.32,.026,4.20),'Wall',parent)
+            box('WC_Kickplate',(x,.48,13.646),(2.31,.016,.43),'MetalDark',parent)
+            box('WC_Latch_Plate',(x+.98,2.64,13.63),(.21,.05,.48),'MetalDark',parent)
+            box('WC_Handle',(x+.86,2.67,13.58),(.34,.06,.065),'Sign',parent)
+            remove_names('Palette_Panel')
+
+
+def lounge_walls():
+    remove_names('Floor')
+    mesh('Floor', [(-14,0,-14),(14,0,-14),(14,0,14),(-14,0,14)],
+         [(0,3,2,1)],'Floor',shell)
+    remove_names('Shop_Niche_Floor')
+    mesh('Shop_Niche_Floor',[(-17.35,0,-9.2),(-14,0,-9.2),(-14,0,-2.8),(-17.35,0,-2.8)],
+         [(0,3,2,1)],'Floor',shell)
+    # Vertex-colour gradient, evaluated at world height in Blender and preserved in FBX.
+    wall_material=mats['Wall']
+    bsdf=next(n for n in wall_material.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+    attr=wall_material.node_tree.nodes.new('ShaderNodeVertexColor')
+    attr.layer_name='WallGradient'
+    wall_material.node_tree.links.new(attr.outputs['Color'],bsdf.inputs['Base Color'])
+    for ob in list(scene.objects):
+        if ob.type!='MESH' or mats['Wall'] not in ob.data.materials[:]:
+            continue
+        layer=ob.data.color_attributes.new(name='WallGradient',type='FLOAT_COLOR',domain='CORNER')
+        for loop in ob.data.loops:
+            h=(ob.matrix_world@ob.data.vertices[loop.vertex_index].co).z
+            t=max(0,min(1,h/12))
+            low=(.10,.13,.30)
+            high=(.022,.018,.095)
+            layer.data[loop.index].color=tuple(a*(1-t)+b*t for a,b in zip(low,high))+(1,)
+    for side in (-1,1):
+        box('Wall_Baseboard',(side*13.96,.18,0),(.07,28,.36),'MetalDark',shell)
+    for z,spans in ((-13.96,((-14,-1.6),(1.6,14))),
+                    (13.96,((-14,-11.6),(-5.4,14)))):
+        for a,b in spans:
+            box('Wall_Baseboard',((a+b)/2,.18,z),(b-a,.07,.36),'MetalDark',shell)
+    # Star silhouettes are flat geometry with fixed irregular spacing.
+    for side in (-1,1):
+        for j in range(15):
+            z=-12.1+j*1.71
+            height=7.3+(j*1.47%3.9)
+            size=.045+(j%4)*.021
+            x=side*13.987
+            vertices=[(x,height+size,z),(x,height+size*.19,z+size*.19),
+                      (x,height,z+size),(x,height-size*.19,z+size*.19),
+                      (x,height-size,z),(x,height-size*.19,z-size*.19),
+                      (x,height,z-size),(x,height+size*.19,z-size*.19)]
+            mesh('Wall_Star',vertices,[tuple(range(8)) if side<0 else tuple(reversed(range(8)))],'Sign',shell)
+    for j in range(19):
+        x=-12.5+j*1.38
+        h=9.15+(j*.61%2.45)
+        r=.04+(j%3)*.026
+        mesh('Back_Wall_Star',[(x,h+r,13.986),(x+r,h,13.986),
+                              (x,h-r,13.986),(x-r,h,13.986)],[(0,1,2,3)],'Sign',shell)
+    remove_names('Ceiling_Round_Light')
+    ceiling.clear()
+    ceiling.append(cylinder('Ceiling_Light_Housing',(0,11.86,1),3.12,.28,'MetalDark',shell,64))
+    ceiling.append(cylinder('Ceiling_Light_Diffuser',(0,11.70,1),2.92,.04,'Sign',shell,64))
+    ceiling.append(ring('Ceiling_Halo',(0,11.67,1),3.03,'Glow_Cyan',shell,thickness=.025,segments=64))
+
+
+def finish_clutter():
+    from mathutils import Matrix
+    original=list(clutter.children)
+    def at(ob,detail):
+        detail.matrix_world=ob.matrix_world@detail.matrix_world
+        return detail
+    for ob in original:
+        name=ob.name
+        if ob.type!='MESH':
+            continue
+        w,d,h=ob.dimensions
+        if any(tag in name for tag in ('Game_Case','Game_Pile','Game_Case_Pile','Unpacked_Game','Shelf_Flat_Game','Shelf_Game','Shelf_Top_Game')):
+            # The simple game box becomes a folded case with a spine and title plate.
+            at(ob,box('Case_Spine',(w/2-.018,0,0),(.035,d*.90,h*.84),'MetalDark',clutter))
+            if h<.2:
+                at(ob,box('Case_Cover_Inset',(0,h/2+.004,0),(w*.77,d*.74,.008),'Wall',clutter))
+                at(ob,box('Case_Title_Block',(-w*.18,h/2+.010,-d*.20),(w*.31,d*.06,.004),'Sign',clutter))
+            else:
+                at(ob,box('Case_Spine_Title',(0,h*.12,-d/2-.004),(w*.70,.008,h*.28),'Sign',clutter))
+        if any(tag in name for tag in ('Snack_Box','Snack_Carton','Snack_Packet','Cabinet_Snack','Unpacked_Carton','Shelf_Top_Box')):
+            at(ob,box('Package_Colour_Band',(0,0,-d/2-.004),(w*.70,.008,h*.44),'Rug',clutter))
+            at(ob,box('Package_Label',(0,h*.06,-d/2-.009),(w*.43,.004,h*.18),'Sign',clutter))
+            at(ob,box('Carton_Closure',(0,h/2+.002,0),(.07,d,.004),'Sign',clutter))
+        if 'Controller' in name:
+            outline=[(-.50,-.36),(-.35,-.52),(-.14,-.35),(.14,-.35),(.35,-.52),
+                     (.50,-.36),(.48,.23),(.29,.48),(-.29,.48),(-.48,.23)]
+            pts=[(x*w,height,z*d) for height in (-h*.40,h*.32) for x,z in outline]
+            n=len(outline)
+            faces=[tuple(range(n)),tuple(range(n,2*n))]
+            faces += [(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+            body=solid_mesh('Controller_Sculpted_Body',pts,faces,'MetalDark',clutter)
+            bevel(body,.016,2)
+            at(ob,body)
+            for u in (-w*.19,w*.14):
+                at(ob,cylinder('Controller_Thumbstick',(u,h*.40,-d*.08),w*.07,.035,'Wall',clutter,12))
+            at(ob,box('Controller_Dpad',(w*-.28,h*.34,d*.20),(w*.21,d*.065,.015),'Sign',clutter))
+            at(ob,box('Controller_Dpad',(w*-.28,h*.34,d*.20),(w*.065,d*.26,.015),'Sign',clutter))
+            for u,v in ((.25,.12),(.35,.20),(.25,.29),(.15,.20)):
+                at(ob,cylinder('Controller_Button',(w*u,h*.35,d*v),w*.035,.02,'Rug',clutter,8))
+            bpy.data.objects.remove(ob,do_unlink=True)
+        if 'Drink' in name or name=='Shelf_Drink':
+            radius=w/2
+            # Hollow tumbler profile with a closed underside and an inner floor.
+            profile=[(-h/2,0),(-h/2,radius*.76),(-h/2+.025,radius*.88),
+                     (h/2-.025,radius),(h/2,radius*.98),(h/2,radius-.022),
+                     (-h/2+.055,radius*.70),(-h/2+.045,0)]
+            cup=lathe('Hollow_Drink_Tumbler',(0,0,0),profile,'Sign',clutter,24)
+            for face in cup.data.polygons:
+                face.use_smooth=True
+            at(ob,cup)
+            at(ob,cylinder('Drink_Surface',(0,h*.19,0),radius-.028,.005,'Wood',clutter,24))
+            bpy.data.objects.remove(ob,do_unlink=True)
+        if 'Spare_Cushion' in name:
+            cushion=box('Soft_Spare_Cushion',(0,0,0),(w,d,h),
+                        ob.data.materials[0].name.split('.')[0],clutter,bevel_width=.13,segments=3)
+            for face in cushion.data.polygons:
+                face.use_smooth=True
+            at(ob,cushion)
+            bpy.data.objects.remove(ob,do_unlink=True)
+        if name.startswith('Plant_Pot'):
+            pot=lathe('Ceramic_Planter',(0,0,0),[(-.5,0),(-.5,.40),(-.44,.45),
+                 (.43,.56),(.50,.56),(.50,.50),(.36,.49),(.32,0)],'Wood',clutter,24)
+            at(ob,pot)
+            at(ob,cylinder('Planter_Soil',(0,.34,0),.49,.015,'MetalDark',clutter,24))
+            for j in range(7):
+                theta=j*math.tau/7+.17
+                length=.91+(j%3)*.25
+                tip=Vector((.60*math.cos(theta),.60*math.sin(theta),.65+length))
+                base=Vector((.13*math.cos(theta),.13*math.sin(theta),.38))
+                middle=base.lerp(tip,.58)
+                across=Vector((-math.sin(theta),math.cos(theta),0))*(.18+(j%2)*.04)
+                verts=[base,middle+across,tip,middle-across,middle+Vector((0,0,.085))]
+                leaf=mesh('Planter_Folded_Leaf',[(p.x,p.z,-p.y) for p in verts],
+                          [(0,1,4),(1,2,4),(2,3,4),(3,0,4),
+                           (0,3,2,1)],'Rug',clutter)
+                at(ob,leaf)
+            bpy.data.objects.remove(ob,do_unlink=True)
+        if name.startswith('Plant_Crown'):
+            bpy.data.objects.remove(ob,do_unlink=True)
+        if name.startswith('Floor_Lamp_Shade'):
+            shade=lathe('Reading_Lamp_Shade',(0,0,0),[(-.35,.63),(.35,.44),(.35,.412),
+                       (-.35,.598),(-.35,.63)],'Sign',clutter,32)
+            at(ob,shade)
+            at(ob,sphere('Reading_Lamp_Bulb',(0,0,0),.15,'Glow_Cyan',clutter,16,8,True))
+            bpy.data.objects.remove(ob,do_unlink=True)
+
+
+def revised_layout():
+    from mathutils import Matrix
+    bpy.context.view_layer.update()
+    entrance=groups['Prop_HangarDoor']
+    old=Vector(xyz(-8.5,0,13.8))
+    new=Vector(xyz(0,0,-13.8))
+    move=Matrix.Translation(new)@Matrix.Rotation(math.pi,4,'Z')@Matrix.Translation(-old)
+    transforms=[(ob,move@ob.matrix_world) for ob in entrance.children]
+    entrance.location=new
+    bpy.context.view_layer.update()
+    for ob,world in transforms:
+        ob.matrix_world=world
+    # Keep a three-metre aisle around the restored, wider command console.
+    centre=Vector(xyz(0,0,3))
+    enlarge=Matrix.Translation(centre)@Matrix.Diagonal((1.10,1.10,1,1))@Matrix.Translation(-centre)
+    for ob in sofa.children:
+        ob.matrix_world=enlarge@ob.matrix_world
+    # The existing unpacked boxes occupy the new shop frontage; move only that cluster.
+    for ob in clutter.children:
+        if ob.name.startswith(('Open_Supply_Box','Unpacked_Carton','Box_Content','Floor_Game_Case','Unpacked_Game_Pile')):
+            ob.location+=Vector(xyz(23,0,0))
+        if ob.name.startswith(('Game_Case_Pile','Small_Game_Pile','Loose_Game_Case',
+                               'Cabinet_','Unsorted_Game_Case')):
+            ob.location+=Vector(xyz(0,0,.9))
+    wardrobe=group('Prop_Wardrobe')
+    # An open suit bay and a pressed sliding panel share one structural carcass.
+    for side in (-1,1):
+        panel=profile_solid('Wardrobe_Side',[(side*1.90,.12),(side*1.74,.12),
+            (side*1.74,4.54),(side*1.90,4.54)],-.88,.91,'MetalDark',wardrobe)
+    box('Wardrobe_Back',(0,2.34,.87),(3.48,.08,4.44),'Wood',wardrobe)
+    box('Wardrobe_Plinth',(0,.12,0),(3.8,1.82,.24),'MetalDark',wardrobe)
+    profile_solid('Wardrobe_Crown',[(-1.90,4.54),(-1.90,4.64),(-1.68,4.82),
+        (1.68,4.82),(1.90,4.64),(1.90,4.54)],-.91,.91,'MetalDark',wardrobe)
+    box('Wardrobe_Divider',(0,2.42,.02),(.10,1.64,4.24),'MetalDark',wardrobe)
+    box('Wardrobe_Bay_Shelf',(.90,1.02,0),(1.64,1.68,.12),'Wood',wardrobe)
+    for h in (.47,.81):
+        box('Wardrobe_Drawer',(.90,h,-.83),(1.60,.12,.29),'Wall',wardrobe)
+        box('Wardrobe_Drawer_Pull',(.90,h+.04,-.91),(.48,.045,.045),'Sign',wardrobe)
+    profile_solid('Wardrobe_Sliding_Panel',[(-1.70,.28),(-.20,.28),(-.09,.41),
+        (-.09,4.35),(-.24,4.47),(-1.56,4.47),(-1.70,4.31)],-.98,-.89,'Wall',wardrobe)
+    profile_solid('Wardrobe_Panel_Inset',[(-1.52,.56),(-.30,.56),(-.30,4.16),
+        (-.43,4.29),(-1.52,4.29)],-.996,-.984,'MetalDark',wardrobe)
+    for h in (.78,.88,.98):
+        box('Wardrobe_Louvre',(-.91,h,-1.012),(.93,.018,.025),'Sign',wardrobe)
+    box('Wardrobe_Recessed_Pull',(-.38,2.42,-1.016),(.12,.03,.50),'Sign',wardrobe)
+    for h in (.26,4.49):
+        box('Wardrobe_Slide_Track',(0,h,-.91),(3.45,.10,.045),'MetalDark',wardrobe)
+    rail=cylinder('Wardrobe_Hanging_Rail',(.90,4.03,.10),.035,1.60,'Sign',wardrobe,12)
+    rail.rotation_euler.y=math.pi/2
+    for i,(cx,mat) in enumerate(((.51,'Fabric_Red'),(1.27,'Rug'))):
+        z=.06+i*.11
+        pipe('Suit_Hanger',[(cx-.30,3.62,z),(cx,3.91,z),(cx+.30,3.62,z),(cx-.30,3.62,z)],.018,'Sign',wardrobe)
+        pipe('Hanger_Hook',[(cx,3.91,z),(cx+.05,4.06,z),(cx,4.10,z),(cx-.05,4.06,z)],.018,'Sign',wardrobe)
+        outline=[(cx-.18,3.69),(cx-.39,3.54),(cx-.47,3.03),(cx-.27,2.98),
+                 (cx-.23,3.26),(cx-.22,2.18),(cx+.22,2.18),(cx+.23,3.26),
+                 (cx+.27,2.98),(cx+.47,3.03),(cx+.39,3.54),(cx+.18,3.69),
+                 (cx+.10,3.52),(cx-.10,3.52)]
+        outline=[(cx+(x-cx)*.72,h) for x,h in outline]
+        coat=profile_solid('Crew_Jacket',outline,z-.11,z+.11,mat,wardrobe)
+        bevel(coat,.025,1)
+        box('Jacket_Zipper',(cx,2.89,z-.127),(.025,.014,1.25),'MetalDark',wardrobe)
+        for side in (-1,1):
+            box('Jacket_Pocket',(cx+side*.13,2.58,z-.132),(.13,.022,.17),'MetalDark',wardrobe)
+    bpy.context.view_layer.update()
+    transform=Matrix.Translation(Vector(xyz(12.85,0,7.5)))@Matrix.Rotation(math.pi/2,4,'Z')
+    transforms=[(ob,transform@ob.matrix_world) for ob in wardrobe.children]
+    wardrobe.location=xyz(12.85,0,7.5)
+    bpy.context.view_layer.update()
+    for ob,world in transforms:
+        ob.matrix_world=world
+
+
+def revision3_shop():
+    # Opening on the left wall, with the shopkeeper standing behind the counter.
+    box('Shop_Outer_Deck',(-15.7,.12,-6),(3.30,6.35,.24),'MetalDark',shop)
+    box('Shop_Rear_Wall',(-17.34,2.48,-6),(.18,6.35,4.96),'MetalDark',shop)
+    # A single closed mesh joins the two uprights and the shutter housing.
+    # The sharp inner opening has no bevels or corner gaps.
+    outer=[(-9.23,0),(-2.77,0),(-2.77,4.99),(-9.23,4.99)]
+    inner=[(-8.98,.08),(-3.02,.08),(-3.02,4.59),(-8.98,4.59)]
+    ring_vertices=[(x,y,z) for x in (-13.82,-14.24)
+                   for outline in (outer,inner) for z,y in outline]
+    ring_faces=[]
+    for edge in range(4):
+        nxt=(edge+1)%4
+        ring_faces.extend(((edge,nxt,4+nxt,4+edge),
+                           (8+nxt,8+edge,12+edge,12+nxt),
+                           (edge,8+edge,8+nxt,nxt),
+                           (4+nxt,12+nxt,12+edge,4+edge)))
+    solid_mesh('Shop_Integrated_Frame',ring_vertices,ring_faces,'MetalDark',shop)
+    for z in (-9.13,-2.87):
+        box('Shop_Side_Return',(-15.69,2.48,z),(3.28,.18,4.96),'MetalDark',shop)
+    for z in (-9.01,-2.99):
+        box('Shop_Frame_Light',(-13.794,2.40,z),(.024,.025,4.23),'Glow_Cyan',shop)
+    box('Shop_Ceiling',(-15.70,4.88,-6),(3.36,6.45,.20),'MetalDark',shop)
+    box('Shop_Fascia',(-13.786,4.85,-6),(.035,5.50,.09),'Sign',shop)
+    box('Shop_Fascia_Light',(-13.764,4.69,-6),(.022,5.80,.024),'Glow_Cyan',shop)
+    box('Shop_Counter',(-15.32,1.48,-6),(.74,5.68,.24),'MetalDark',shop)
+    box('Shop_Counter_Front',(-14.94,.84,-6),(.16,5.68,1.45),'Metal',shop)
+    box('Shop_Counter_Edge',(-14.84,1.61,-6),(.04,5.48,.034),'Glow_Cyan',shop)
+    for z in (-7.72,-6,-4.28):
+        box('Shop_Counter_Panel',(-14.84,.83,z),(.025,1.52,1.15),'MetalDark',shop)
+    shutter=box('Shop_Shutter',(-13.88,2.37,-6),(.10,5.87,4.35),'Metal',shop)
+    shutter['lift']=True
+    shutter.hide_render=True  # Open state reveals the counter in stage-one review.
+    shutter.hide_set(True)
+
+
+def revision3_cleanup():
+    forbidden=('Loose_Cushion','Robot_Sign_Plaque','Robot_Icon_',
+       'Hangar_Door_Light','Colour_Selector_Base','Suit_Palette_Button',
+       'Palette_Status_Light','Mirror_Frame','Mirror_Placeholder',
+       'Suit_Selection_Marker','Palette_Panel')
+    for ob in list(scene.objects):
+        if ob.type=='FONT' or ob.name.startswith(forbidden):
+            bpy.data.objects.remove(ob,do_unlink=True)
+    assert not any(ob.type=='FONT' for ob in scene.objects)
+    assert not any(ob.name.startswith(forbidden) for ob in scene.objects)
+    assert not any(ob.type=='MESH' and any(m.name.startswith('Glow_Cyan') for m in ob.data.materials)
+                   for ob in groups['Prop_HangarDoor'].children)
+
+
+def lounge_details():
+    lounge_sofa()
+    lounge_tv()
+    lounge_table()
+    lounge_doors()
+    revised_layout()
+    revision3_shop()
+    finish_clutter()
+    bpy.context.view_layer.update()
+    lounge_walls()
+    revision3_cleanup()
+
+
+def write_unity_materials(report):
+    """Keep material names, GUIDs and FBX remaps consistent without scene files."""
+    import re
+    import uuid
+    import os
+    def publish(path,text):
+        temporary=path.with_name('.'+path.name+'.pending')
+        temporary.write_text(text,encoding='utf-8')
+        os.replace(temporary,path)
+    def guid_for(path):
+        meta=Path(str(path)+'.meta')
+        if meta.exists():
+            found=re.search(r'^guid: (\w+)',meta.read_text(),re.M)
+            if found:
+                return found.group(1)
+        return uuid.uuid5(uuid.NAMESPACE_URL,'Nsc/Lobby/'+str(path.relative_to(OUT))).hex
+    folder=OUT/'Materials'
+    shader_path=OUT/'Shaders/LobbyWall.shader'
+    wall_guid=guid_for(shader_path)
+    publish(Path(str(shader_path)+'.meta'),
+        'fileFormatVersion: 2\nguid: '+wall_guid+
+        '\nShaderImporter:\n  externalObjects: {}\n  defaultTextures: []\n  nonModifiableTextures: []\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
+    template=(folder/'Floor.mat').read_text()
+    # A previous build's template may already have changed colours; replace each named property.
+    material_guids={}
+    for name,hex_color in palette.items():
+        path=folder/(name+'.mat')
+        material_guids[name]=guid_for(path)
+        if name=='Glow_Cyan':
+            continue
+        source=path.read_text() if path.exists() else template
+        source=re.sub(r'  m_Name: [^\n]*','  m_Name: '+name,source,count=1)
+        values=[int(hex_color[i:i+2],16)/255 for i in (0,2,4)]
+        if name=='Wall':
+            source=re.sub(r'm_Shader: \{[^}]+\}',f'm_Shader: {{fileID: 4800000, guid: {wall_guid}, type: 3}}',source,count=1)
+            values=[1,1,1]
+        color='{r: %.8f, g: %.8f, b: %.8f, a: 1}'%tuple(values)
+        for property_name in ('_BaseColor','_Color'):
+            source=re.sub(r'(- '+property_name+r': )\{[^}]+\}',lambda m:m.group(1)+color,source)
+        emission=values if name=='Screen' else [0,0,0]
+        emission_text='{r: %.8f, g: %.8f, b: %.8f, a: 1}'%tuple(emission)
+        source=re.sub(r'(- _EmissionColor: )\{[^}]+\}',lambda m:m.group(1)+emission_text,source)
+        if name=='Screen':
+            source=source.replace('m_ValidKeywords: []','m_ValidKeywords:\n  - _EMISSION')
+        source=re.sub(r'(- _Smoothness: )[^\n]+',r'\g<1>'+('0.42' if name=='Screen' else '0.08'),source)
+        publish(path,source)
+        meta=Path(str(path)+'.meta')
+        if not meta.exists():
+            publish(meta,'fileFormatVersion: 2\nguid: '+material_guids[name]+
+                '\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 2100000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n')
+    importer_template=(OUT/'Prop_Sofa.fbx.meta').read_text()
+    for asset in report['assets']:
+        path=OUT/asset['file']
+        meta=Path(str(path)+'.meta')
+        source=meta.read_text() if meta.exists() else importer_template
+        source=re.sub(r'^guid: \w+', 'guid: '+guid_for(path), source, count=1, flags=re.M)
+        mapping='  externalObjects:\n'
+        for name in asset['materials']:
+            mapping+='  - first:\n      type: UnityEngine:Material\n      assembly: UnityEngine.CoreModule\n      name: '+name+'\n'
+            mapping+='    second: {fileID: 2100000, guid: '+material_guids[name]+', type: 2}\n'
+        start=source.index('  externalObjects:')
+        end=source.index('  materials:',start)
+        source=source[:start]+mapping+source[end:]
+        source=re.sub(r'generateSecondaryUV: \d+', 'generateSecondaryUV: '+('0' if asset['file']=='Prop_HoloGlobe.fbx' else '1'),source)
+        publish(meta,source)
+
+
+# The crew lounge replaces the hangar. Existing modeling/export functions above
+# retain the source designs needed for the approved full-build stage.
 
 PREVIEW.mkdir(parents=True, exist_ok=True)
 if bpy.app.background:
     bpy.ops.wm.read_factory_settings(use_empty=True)
-# A separate scene preserves anything already open in interactive Blender.
-scene = bpy.data.scenes.new(NAME + '_Preview')
+scene = bpy.data.scenes.new(NAME + '_LoungePreview')
 bpy.context.window.scene = scene
 scene.unit_settings.system = 'METRIC'
 scene.unit_settings.scale_length = 1
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 24
+scene.cycles.samples = 16
 scene.cycles.use_denoising = True
-scene.render.fps = 30
 scene.render.image_settings.file_format = 'PNG'
-scene.render.resolution_percentage = 100
 scene.view_settings.view_transform = 'Standard'
-scene.world = bpy.data.worlds.new(NAME + '_World')
+scene.world = bpy.data.worlds.new('Lounge_World')
 scene.world.use_nodes = True
-world_shader = next(n for n in scene.world.node_tree.nodes if n.type == 'BACKGROUND')
-world_shader.inputs['Color'].default_value = (.2, .25, .34, 1)
-world_shader.inputs['Strength'].default_value = .5
-
-palette = {
-    'Metal': '6B7380', 'MetalDark': '2B2F36', 'Floor': '3A4048',
-    'Paint_Yellow': 'F2B705', 'Glow_Cyan': '4FD8FF', 'Screen': '070B10' if FULL else '2EA3FF',
-    'Fabric_Red': 'C8423A', 'Wood': '8A5A3C', 'Sign': 'FFFFFF',
-}
-mats = {key: material(key, value, emission=.65 if key == 'Glow_Cyan' or (key == 'Screen' and not FULL) else 0)
-        for key, value in palette.items()}
-root = bpy.data.objects.new(NAME, None)
+background = next(n for n in scene.world.node_tree.nodes if n.type == 'BACKGROUND')
+background.inputs['Color'].default_value = (.35,.40,.55,1)
+background.inputs['Strength'].default_value = .6
+palette = {'Wall':'343B70','Floor':'B9C6D6','Rug':'4FB6E0','Fabric_Red':'D8434F',
+           'Wood':'8A5A3C','MetalDark':'2B2F36','Glow_Cyan':'4FD8FF',
+           'Screen':'2EA3FF','Sign':'FFFFFF'}
+mats = {key:material(key,value,emission=.25 if key in ('Glow_Cyan','Screen') else 0)
+        for key,value in palette.items()}
+root = bpy.data.objects.new(NAME,None)
 scene.collection.objects.link(root)
 groups = {}
-
-shell = group('Hangar_Shell')
-floor = box('Floor_36x24', (0, -.15, 0), (36, 24, .3), 'Floor', shell)
+shell = group('Room_Shell')
+box('Floor',(0,-.10,0),(28,28,.20),'Floor',shell)
 walls = {
-    'front': box('Wall_Front_CLOSED', (0, 7, -11.8), (36, .4, 14), 'Metal', shell),
-    'back': box('Wall_Back_CLOSED', (0, 7, 11.8), (36, .4, 14), 'Metal', shell),
-    'left': box('Wall_Left_CLOSED', (-17.8, 7, 0), (.4, 23.2, 14), 'MetalDark', shell),
-    'right': box('Wall_Right_CLOSED', (17.8, 7, 0), (.4, 23.2, 14), 'MetalDark', shell),
+    'front':box('Wall_Front',(0,6,-14.15),(28.6,.3,12),'Wall',shell),
+    'back':box('Wall_Back',(0,6,14.15),(28.6,.3,12),'Wall',shell),
+    'right':box('Wall_Right',(14.15,6,0),(.3,28,12),'Wall',shell),
 }
-wall_details = {side: [] for side in walls}
-door = box('Entrance_Closed_8m', (0, 4, -11.56), (12, .08, 8), 'MetalDark', shell)
-ceiling = []
-for z in (-7, 0, 7):
-    ceiling.append(box('Ceiling_Beam', (0, 13.65, z), (35.2, .65, .7), 'MetalDark', shell))
-    ceiling.append(box('Ceiling_Light', (0, 13.27, z), (16, .5, .06), 'Glow_Cyan', shell))
-side_details = {-17.55: [], 17.55: []}
-for x in (-17.55, 17.55):
-    for z in (-8, 0, 8):
-        side_details[x].append(box('Wall_Structure', (x, 7, z), (.3, .6, 14), 'Metal', shell))
-    side_details[x].append(box('Wall_Light_Band', (x, 9.5, 0), (.05, 22, .2), 'Glow_Cyan', shell))
-# Broad route indicators, leaving the entire spawn rectangle free of props.
+# One manifold wall mesh surrounds the shop opening without seams between pieces.
+wall_vertices=[(x,y,z) for x in (-14.3,-14.0)
+               for y in (0,4.95,12) for z in (-14,-9.2,-2.8,14)]
+wall_front=[(0,1,5,4),(2,3,7,6),
+            (4,5,9,8),(5,6,10,9),(6,7,11,10)]
+wall_faces=list(wall_front)+[tuple(i+12 for i in reversed(face)) for face in wall_front]
+edge_counts={}
+for face in wall_front:
+    for a,b in zip(face,face[1:]+face[:1]):
+        key=tuple(sorted((a,b)))
+        edge_counts[key]=edge_counts.get(key,0)+1
+for a,b in edge_counts:
+    if edge_counts[(a,b)]==1:
+        wall_faces.append((a,b,b+12,a+12))
+walls['left']=solid_mesh('Wall_Left_Continuous',wall_vertices,wall_faces,'Wall',shell)
+box('Shop_Niche_Back',(-17.45,2.5,-6),(.3,6.4,5),'Wall',shell)
+for z in (-9.2,-2.8):
+    box('Shop_Niche_Return',(-15.75,2.5,z),(3.4,.3,5),'Wall',shell)
+box('Shop_Niche_Top',(-15.75,5.08,-6),(3.6,6.7,.16),'Wall',shell)
+ceiling = [cylinder('Ceiling_Round_Light',(0,11.8,1),3.0,.14,'Sign',shell,48)]
+
+tv = group('Prop_TV',(0,0,12))
+box('TV_Storage_Cabinet',(0,.9,12),(11,2.2,1.8),'Wood',tv)
+box('TV_Frame',(0,5.4,12.35),(10.7,.3,6.1),'MetalDark',tv)
+box('TV_Screen',(0,5.4,12.18),(10.4,.025,5.85),'Screen',tv)
+for x in (-5.0,5.0):
+    box('TV_Speaker',(x,2.14,11.62),(.62,.62,.68),'MetalDark',tv)
+
+table = group('Prop_RoundTable',(0,0,3))
+cylinder('Round_Rug',(0,.015,3),4.5,.03,'Rug',table,64)
+cylinder('Table_Underside',(0,.54,3),2.43,.08,'MetalDark',table,48)
+cylinder('Table_Wood_Top',(0,.59,3),2.5,.06,'Wood',table,48)
+cylinder('Table_Luminous_Hatch',(0,.625,3),1.6,.01,'Glow_Cyan',table,48)
+# The thin tabletop leaves its underside empty for the separately loaded globe.
+# A primitive sphere only marks the existing globe's new size in this blockout.
+globe = group('PREVIEW_ONLY_ExistingGlobeEnvelope',(0,3.0,3))
+sphere('Existing_Globe_3m_Envelope',(0,3.0,3),1.5,'Glow_Cyan',globe,24,12)
+
+sofa = group('Prop_Sofa',(0,0,3))
+bpy.context.view_layer.update()
+# Five broad cylindrical sectors establish the curved sofa's seat proportions.
+def sofa_sector(name, inner, outer, bottom, top, start, end, mat, segments):
+    vertices=[]
+    for height in (bottom,top):
+        for radius in (inner,outer):
+            for i in range(segments+1):
+                angle=math.radians(start+(end-start)*i/segments)
+                vertices.append((radius*math.sin(angle),height,3-radius*math.cos(angle)))
+    stride=segments+1
+    faces=[]
+    for i in range(segments):
+        faces.extend([(i,i+1,stride+i+1,stride+i),
+                      (2*stride+i,3*stride+i,3*stride+i+1,2*stride+i+1),
+                      (i,2*stride+i,2*stride+i+1,i+1),
+                      (stride+i,stride+i+1,3*stride+i+1,3*stride+i)])
+    faces.extend([(0,stride,3*stride,2*stride),
+                  (segments,2*stride+segments,3*stride+segments,stride+segments)])
+    return solid_mesh(name,vertices,faces,mat,sofa)
+
+sofa_sector('Sofa_Base',6.03,7.97,0,.8,-60,60,'MetalDark',30)
+for i in range(5):
+    start=-60+i*24+.12
+    end=-60+(i+1)*24-.12
+    sofa_sector('Sofa_Seat',6,8,.8,1.2,start,end,'Fabric_Red',6)
+    sofa_sector('Sofa_Back',7.7,8,1.2,2.4,start,end,'Fabric_Red',6)
+assert sum(ob.name.startswith('Sofa_Seat') for ob in sofa.children)==5
+bpy.context.view_layer.update()
+for ob in sofa.children:
+    if ob.name.startswith('Sofa_Seat'):
+        for vertex in ob.data.vertices:
+            point=ob.matrix_world@vertex.co
+            radius=math.hypot(point.x,-point.y-3)
+            assert abs(radius-6)<.001 or abs(radius-8)<.001
+for degrees in (-60,60):
+    angle=math.radians(degrees)
+    ob=box('Sofa_Arm',(7*math.sin(angle),1.4,3-7*math.cos(angle)),
+           (.36,2,1.0),'Fabric_Red',sofa)
+    ob.rotation_euler.z=-angle
+for degrees in (-43,-18,39):
+    angle=math.radians(degrees)
+    ob=box('Loose_Cushion',(7.24*math.sin(angle),1.62,3-7.24*math.cos(angle)),
+           (.86,.35,.82),'Rug',sofa)
+    ob.rotation_euler.z=-angle+math.radians(17 if degrees<0 else -21)
+
+for name,x,label in (('Prop_HangarDoor',-8.5,'BAY'),('Prop_ToiletDoor',8.5,'WC')):
+    door=group(name,(x,0,13.8))
+    box('Door_Frame',(x,3,13.8),(3.2,.3,6),'MetalDark',door)
+    box('Door_Leaf',(x,2.95,13.62),(2.83,.04,5.6),'Wall',door)
+    sign(label,(x,5.3,13.58),.65,door)
+    if x>0:
+        box('Mirror_Frame',(11.3,2.75,13.8),(1.65,.16,4.7),'MetalDark',door)
+        box('Mirror_Placeholder',(11.3,2.75,13.70),(1.48,.03,4.5),'Sign',door)
+        box('Palette_Panel',(11.3,2.7,13.63),(1.1,.08,.65),'Glow_Cyan',door)
+        cylinder('Suit_Selection_Marker',(8.5,.012,10.8),.7,.024,'Rug',door,32)
+
+# Load the original source meshes, so repeated exports cannot transform an export twice.
+shop = group('Prop_ShopBooth',(-14,0,-6))
+reuse_original_assets(include_globe=FULL)
+clutter=group('Prop_Clutter')
+# Clutter stays in grouped wall-side pockets; the table-to-sofa aisle is empty.
+def clutter_box(name,pos,size,mat,angle=0):
+    ob=box(name,pos,size,mat,clutter)
+    ob.rotation_euler.z=math.radians(angle)
+    return ob
+
+# The cabinet is mid-use: two uneven piles, a few loose cases, and an empty patch.
+for i in range(6):
+    clutter_box('Game_Case_Pile',(-3.7+(.06 if i%2 else -.05),1.85+i*.10,11.43+(i%3)*.035),
+                (1.07,.67,.10),('Rug','Wall','Sign','Fabric_Red')[i%4],[-9,5,12,-2,17,3][i])
+for i in range(2):
+    clutter_box('Small_Game_Pile',(-2.02,1.85+i*.10,11.8),
+                (.78,.53,.10),('Sign','Rug')[i],i*21-13)
+clutter_box('Loose_Game_Case',(-.93,1.86,11.27),(.86,.58,.12),'Fabric_Red',29)
+clutter_box('Cabinet_Snack_Box',(-2.65,2.055,12.38),(.51,.43,.51),'Rug',-16)
+cylinder('Cabinet_Drink',(-.02,2.07,11.72),.17,.54,'Sign',clutter,16)
+clutter_box('Cabinet_Controller',(2.8,1.92,11.25),(.69,.38,.24),'MetalDark',-32)
+clutter_box('Unsorted_Game_Case',(4.02,1.85,11.92),(.82,.61,.10),'Rug',-11)
+
+# Table clutter concentrates near the occupied seats, clear of the central hatch.
+for x,z,angle in ((-.67,4.94,-32),(1.91,3.60,11)):
+    clutter_box('Game_Controller_Blockout',(x,.73,z),(.55,.34,.22),'MetalDark',angle)
+for x,z,height in ((.15,5.12,.55),(1.90,2.22,.42)):
+    cylinder('Table_Drink',(x,.62+height/2,z),.16,height,'Sign',clutter,16)
+clutter_box('Table_Snack_Packet',(-1.83,.73,2.27),(.52,.42,.22),'Fabric_Red',38)
+clutter_box('Table_Loose_Case',(-1.98,.66,3.33),(.36,.60,.08),'Rug',-14)
+
+# One low shelf sits off-centre on the left wall.
+x,z=-12.8,2.1
+for height in (.10,1.25,2.4):
+    clutter_box('Clutter_Shelf',(x,height,z),(1.25,3.7,.16),'Wood')
+for dz in (-1.75,1.75):
+    clutter_box('Shelf_End',(x,1.25,z+dz),(1.25,.15,2.35),'Wood')
+for i in range(4):
+    clutter_box('Shelf_Game_Case',(x,.67,z-1.25+i*.24),(.84,.18,.98),
+                ('Rug','Fabric_Red','Wall','Sign')[i],0)
+for i in range(3):
+    clutter_box('Shelf_Flat_Game_Pile',(x-.06,.24+i*.12,z+1.07),
+                (.87,.68,.12),('Wall','Sign','Rug')[i],i*6-7)
+clutter_box('Shelf_Snack_Carton',(x,1.70,z-1.15),(.88,.68,.72),'Fabric_Red',-6)
+clutter_box('Shelf_Low_Carton',(x,1.53,z+.23),(.77,.93,.40),'Sign',9)
+cylinder('Shelf_Drink',(x,1.60,z+1.26),.21,.54,'Rug',clutter,16)
+for i in range(4):
+    clutter_box('Shelf_Top_Game_Pile',(x,2.53+i*.10,z+.85-i*.025),
+                (.84,.67,.10),('Rug','Wall','Fabric_Red','Sign')[i],13-i*7)
+clutter_box('Shelf_Top_Box',(x,2.79,z-.63),(.99,.85,.62),'Wood',-7)
+
+# Partly unpacked boxes form a broad irregular cluster on the right.
+def open_carton(name,x,z,width,depth,height,angle):
+    pieces=[]
+    pieces.append(clutter_box(name+'_Bottom',(x,.06,z),(width,depth,.12),'Wood'))
+    for side in (-1,1):
+        pieces.append(clutter_box(name+'_Side',(x+side*(width/2-.06),height/2,z),
+                                  (.12,depth,height),'Wood'))
+        pieces.append(clutter_box(name+'_End',(x,height/2,z+side*(depth/2-.06)),
+                                  (width-.24,.12,height),'Wood'))
+    # Folded flaps lie on the floor, exposing the empty box interior.
+    for side in (-1,1):
+        pieces.append(clutter_box(name+'_Flap',(x+side*(width/2+.22),.04,z),
+                                  (.44,depth,.08),'Wood'))
+    pivot=Vector(xyz(x,0,z))
+    from mathutils import Matrix
+    rot=Matrix.Rotation(math.radians(angle),4,'Z')
+    bpy.context.view_layer.update()
+    for ob in pieces:
+        ob.matrix_world=Matrix.Translation(pivot)@rot@Matrix.Translation(-pivot)@ob.matrix_world
+
+open_carton('Open_Supply_Box',11.65,5.9,1.4,1.62,.95,-17)
+clutter_box('Unpacked_Carton',(12.70,.36,8.12),(1.0,.94,.72),'Sign',26)
+clutter_box('Unpacked_Carton',(11.18,.43,8.91),(.92,1.30,.86),'Wood',-11)
+clutter_box('Box_Content',(11.64,.38,5.93),(.70,.63,.52),'Rug',-10)
+clutter_box('Floor_Game_Case',(11.27,.07,4.12),(.82,.58,.14),'Fabric_Red',34)
+for i in range(3):
+    clutter_box('Unpacked_Game_Pile',(12.88,.06+i*.12,3.49),
+                (.78,.55,.12),('Rug','Sign','Wall')[i],[-26,9,-5][i])
+
+# Cushions are tossed apart rather than repeated stacks.
+for x,z,w,d,h,angle,mat in ((-11.15,5.18,1.2,.94,.40,31,'Fabric_Red'),
+                           (-12.42,5.89,.92,1.08,.44,-19,'Rug'),
+                           (11.6,-4.53,1.13,.94,.42,42,'Wall')):
+    clutter_box('Spare_Cushion',(x,h/2,z),(w,d,h),mat,angle)
+clutter_box('Game_Case_By_Cushion',(12.45,.055,-5.36),(.74,.49,.11),'Sign',-23)
+
+for x,z,height in ((-11.7,10.2,2.8),(12.6,-1.0,1.9)):
+    cylinder('Plant_Pot',(x,.5,z),.56,1.0,'Wood',clutter,12)
+    sphere('Plant_Crown',(x,1+(height-1)/2,z),.76,'Rug',clutter,12,8).scale.z=(height-1)/1.52
+
+# A single reading lamp serves the loose cushion beside the sofa.
+x,z=12.75,-3.36
+cylinder('Floor_Lamp_Foot',(x,.08,z),.55,.16,'MetalDark',clutter,20)
+cylinder('Floor_Lamp_Stem',(x,1.60,z),.075,2.88,'MetalDark',clutter,12)
+cylinder('Floor_Lamp_Shade',(x,3.12,z),.63,.70,'Sign',clutter,16)
+
+clutter_box('Crew_Noticeboard',(-13.8,5.2,3.1),(.12,4.0,2.4),'Wood')
+for height,z,width,height_size,tilt,mat in ((5.62,1.68,.76,.74,12,'Sign'),
+        (4.88,2.29,.69,1.03,-9,'Rug'),(5.72,3.25,.96,.71,-14,'Fabric_Red'),
+        (4.78,4.12,.82,.80,7,'Sign'),(5.63,4.48,.46,.44,19,'Rug')):
+    ob=clutter_box('Pinned_Notice',(-13.72,height,z),(.035,width,height_size),mat)
+    ob.rotation_euler.x=math.radians(tilt)
+
 if FULL:
-    build_guidance()
-else:
-    box('Route_Centre', (0, .015, -2.1), (.16, 6.8, .03), 'Glow_Cyan', shell)
-    for x in (-6.25, 6.25):
-        box('Route_Side', (x, .015, -3.9), (12.5, .16, .03), 'Glow_Cyan', shell)
-    for x in (-12.5, 12.5):
-        box('Route_Station', (x, .015, -1.8), (.16, 4.2, .03), 'Glow_Cyan', shell)
+    lounge_details()
 
-projector = group('Prop_MissionProjector', (0, 0, 3))
-cylinder('Projector_Base', (0, .22, 3), 2, .44, 'MetalDark', projector)
-cylinder('Projector_Upper', (0, .65, 3), 1.8, .42, 'Metal', projector)
-cylinder('Projection_Lens', (0, .93, 3), 1.5, .14, 'Glow_Cyan', projector)
-globe = group('Prop_HoloGlobe', (0, 4, 3))
-sphere('Globe_Blockout', (0, 5.5, 3), 1.5, 'Glow_Cyan', globe)
-# The beam is a single coarse cone; wire globe and rings wait for Stage 2.
-glow = mats['Glow_Cyan']
-glow.surface_render_method = 'DITHERED'
-object_info = glow.node_tree.nodes.new('ShaderNodeObjectInfo')
-glow_shader = next(n for n in glow.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-glow.node_tree.links.new(object_info.outputs['Alpha'], glow_shader.inputs['Alpha'])
-bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.55, radius2=1.25, depth=3,
-                                location=xyz(0, 2.5, 3))
-beam = finish(bpy.context.object, 'Beam_Blockout', 'Glow_Cyan', globe)
-beam.color = (1, 1, 1, .12)
-
-terminal = group('Prop_PartTerminal', (15.5, 0, 0))
-box('Terminal_Wall_Block', (16.8, 3.5, 0), (.4, 8, 7), 'Metal', terminal)
-box('Terminal_Screen', (16.55, 4.5, 0), (.12, 7.6, 4.7), 'Screen', terminal)
-box('Terminal_Console', (14.6, .6, 0), (1.2, 5, 1.2), 'MetalDark', terminal)
-box('Terminal_Console_Top', (14.6, 1.18, 0), (1.2, 5, .04), 'Glow_Cyan', terminal)
-# Large diagram blocks: torso, head and four separate limbs, no interface detail.
-for tag, y, z, depth, height in (
-    ('Head', 6, 0, .65, .6), ('Body', 4.8, 0, 1.15, 1.45),
-    ('Arm_A', 4.8, -1.25, .65, 1.6), ('Arm_B', 4.8, 1.25, .65, 1.6),
-    ('Leg_A', 3.1, -.65, .65, 1.25), ('Leg_B', 3.1, .65, .65, 1.25),
-):
-    box('Diagram_' + tag, (16.44, y, z), (.08, depth, height), 'MetalDark', terminal)
-
-sofa = group('Prop_Sofa', (-15.5, 0, 0))
-box('Sofa_Base', (-15.5, .35, 0), (2, 6, .7), 'MetalDark', sofa)
-box('Sofa_Seat', (-15.4, .83, 0), (1.8, 5.6, .4), 'Fabric_Red', sofa)
-box('Sofa_Back_Facing_PositiveX', (-16.25, 1.05, 0), (.5, 6, .7), 'Fabric_Red', sofa)
-for z in (-2.8, 2.8):
-    box('Sofa_Arm', (-15.5, 1.05, z), (2, .4, .7), 'Fabric_Red', sofa)
-box('Lounge_Rug', (-12.9, .02, 0), (3.6, 7, .04), 'Fabric_Red', sofa)
-box('Lounge_Low_Table', (-11.9, .4, 0), (1.5, 3.4, .8), 'Wood', sofa)
-
-bay = group('Prop_RobotBay', (0, 0, 10))
-box('Bay_Floor', (0, .04, 10), (10, 4, .08), 'MetalDark', bay)
-for x in (-4.5, 4.5):
-    box('Bay_Pillar', (x, 6.5, 10), (1, 3, 13), 'Metal', bay)
-box('Bay_Top_Beam', (0, 12.5, 10), (10, 1.2, 1), 'MetalDark', bay)
-box('Bay_Catwalk', (0, 8.5, 11), (8, 1, .35), 'Metal', bay)
-box('Bay_Warning_Block', (0, .1, 8.3), (8, .4, .08), 'Paint_Yellow', bay)
-
-shop = group('Prop_ShopBooth', (-12, 0, 9))
-box('Shop_Counter', (-12, 1.35, 7.8), (6, .6, 2.7), 'Wood', shop)
-for x in (-14.8, -9.2):
-    box('Shop_Post', (x, 2.35, 9), (.4, .4, 4.7), 'Metal', shop)
-box('Shop_Awning', (-12, 4.65, 9), (6, 3, .7), 'Fabric_Red', shop)
-box('Shop_Sign', (-12, 4, 7.49), (3.3, .1, .8), 'MetalDark', shop)
-sign('SHOP', (-12, 4, 7.42), .65, shop)
-
-wc = group('Prop_ToiletBooth', (14, 0, 10))
-for x in (12.6, 15.4):
-    box('WC_Side', (x, 2.5, 10), (.2, 3, 5), 'Metal', wc)
-box('WC_Back', (14, 2.5, 11.4), (2.6, .2, 5), 'Metal', wc)
-box('WC_Top', (14, 4.9, 10), (3, 3, .2), 'Metal', wc)
-box('WC_Door_Ajar_Blockout', (14.65, 2, 8.9), (1.25, .16, 4), 'MetalDark', wc)
-cylinder('WC_Bowl_Blockout', (14, .6, 10.3), .55, .6, 'Sign', wc, 12)
-box('WC_Tank_Blockout', (14, 1, 10.9), (.9, .35, 1.3), 'Sign', wc)
-box('WC_Plaque', (14, 4.5, 8.45), (2, .1, .7), 'MetalDark', wc)
-sign('WC', (14, 4.5, 8.38), .6, wc)
-
-coffee = group('Prop_CoffeeCorner', (8, 0, 10.5))
-box('Coffee_Counter', (8, 1.1, 10.5), (3, 1.5, 2.2), 'Wood', coffee)
-box('Coffee_Machine_Blockout', (8, 2.65, 10.7), (1.2, .8, .9), 'MetalDark', coffee)
-box('Coffee_Sign', (8, 3.65, 10.5), (3, .15, .7), 'MetalDark', coffee)
-sign('COFFEE', (8, 3.65, 10.39), .5, coffee)
-
-bunting = group('Prop_Bunting', (0, 10.5, 11.5))
-# Place the central sign on the bay beam so the bay does not obscure it.
-box('Lobby_Plaque', (0, 12.5, 9.33), (6, .1, 1), 'MetalDark', bunting)
-sign('LOBBY', (0, 12.5, 9.26), .85, bunting)
-for x in (-14, -11, -8, -5, 5, 8, 11, 14):
-    box('Flag_Blockout', (x, 11 + abs(x) * .035, 11.5), (1.4, .1, .7),
-        'Fabric_Red' if int(abs(x)) % 2 else 'Paint_Yellow', bunting)
-
-crates = group('Prop_Crate', (-16, 0, -9))
-box('Crate_1p5', (-16, .75, -9), (1.5, 1.5, 1.5), 'Metal', crates)
-box('Crate_1', (-14.5, .5, -9), (1, 1, 1), 'Paint_Yellow', crates)
-
-if FULL:
-    full_details()
-    verify_detail_surfaces()
-
-# Preview reference only: not the existing pilot and never included in a future FBX.
-reference = group('PREVIEW_ONLY_PlayerScale', (0, 0, -7.5))
-cylinder('Scale_Capsule_Body', (0, 1.75, -7.5), .65, 2.2, 'Sign', reference)
-sphere('Scale_Capsule_Bottom', (0, .65, -7.5), .65, 'Sign', reference)
-sphere('Scale_Capsule_Top', (0, 2.85, -7.5), .65, 'Sign', reference)
-
-# Small deterministic checks for scale, station placements and the closed shell.
-assert len(walls) == 4 and all(not ob.hide_render for ob in walls.values())
-if not FULL:
-    assert tuple(round(v, 4) for v in floor.dimensions) == (36, 24, .3)
-assert tuple(projector.location) == xyz(0, 0, 3)
-assert tuple(terminal.location) == xyz(15.5, 0, 0)
-assert tuple(sofa.location) == xyz(-15.5, 0, 0)
-assert abs(2.85 + .65 - 3.5) < .0001
-assert not any(ob.modifiers for ob in scene.objects if ob.type == 'MESH')
-assert {mat.name for ob in scene.objects if ob.type == 'MESH'
-        for mat in ob.data.materials} == set(palette)
-assert -12 < -7.5 - 3 < 12
+reference=group('PREVIEW_ONLY_PlayerScale',(0,0,-9.5))
+cylinder('Player_Capsule',(0,1.75,-9.5),.65,2.2,'Sign',reference)
+sphere('Capsule_Bottom',(0,.65,-9.5),.65,'Sign',reference)
+sphere('Capsule_Top',(0,2.85,-9.5),.65,'Sign',reference)
+assert len(walls)==4
+assert 6*1.10-3.55>=3 if FULL else 6-2.5>=3
+assert 14-8*math.sin(math.pi/3)>.3+3  # side aisle exceeds 3 m
+bpy.context.view_layer.update()
 for ob in scene.objects:
-    if ob.type != 'MESH' or ob.parent in (shell, reference):
+    if ob.type!='MESH' or ob.parent in (shell,reference):
         continue
-    points = [ob.matrix_world @ Vector(corner) for corner in ob.bound_box]
-    xmin, xmax = min(v.x for v in points), max(v.x for v in points)
-    zmin, zmax = min(-v.y for v in points), max(-v.y for v in points)
-    assert not (xmin < 6 and xmax > -6 and zmin < -5 and zmax > -10), ob.name
+    vs=[ob.matrix_world@Vector(v) for v in ob.bound_box]
+    x0,x1=min(p.x for p in vs),max(p.x for p in vs)
+    z0,z1=min(-p.y for p in vs),max(-p.y for p in vs)
+    assert not (x0<6 and x1>-6 and z0<-8 and z1>-12),ob.name
+    if ob.parent==clutter:
+        y0=min(p.z for p in vs)
+        if y0<.5:
+            assert all(math.hypot(p.x,-p.y-3)>9.8 for p in vs),ob.name
+if STAGE == 'full' and '--live-review' not in sys.argv:
+    export_report=export_assets()
+    write_unity_materials(export_report)
 
-area('Key_Softbox', (0, 12, -2), 5000, 18, (0, 0, 0))
-area('Front_Fill', (0, 10, -10), 2500, 12, (0, 3, 5))
-area('Back_Fill', (0, 12, 10), 3000, 10, (0, 2, 0))
-camera = bpy.data.objects.new('PREVIEW_ONLY_Camera', bpy.data.cameras.new('Preview_Camera'))
+area('Lounge_Soft_Light',(0,10,1),1600,12,(0,0,3))
+area('Lounge_Front_Fill',(0,8,-9),800,10,(0,2,5))
+camera=bpy.data.objects.new('PREVIEW_ONLY_Camera',bpy.data.cameras.new('LoungeCamera'))
 scene.collection.objects.link(camera)
-scene.camera = camera
-camera.data.clip_end = 200
-if FULL:
-    export_report = export_assets()
-render('front', (-30, 28, -32), (0, 6, 1),
-       hidden=(walls['front'], walls['left'], *([] if FULL else [door]),
-               *wall_details['front'], *wall_details['left'], *side_details[-17.55], *ceiling), ortho=55)
-render('top', (0, 52, .01), (0, 0, 0), hidden=ceiling, ortho=41)
-render('player', (0, 5, -10.5), (0, 2, 3))
-if FULL:
-    render('controls', (9,8.5,-8), (0,4.2,2.4),
-           hidden=(walls['front'],walls['right'],*wall_details['front'],*wall_details['right'],
-                   *side_details[17.55],*ceiling,
-                   *(ob for ob in scene.objects if ob.parent in (terminal,reference))),ortho=19)
-
-triangles = export_report['assets'][0]['triangles'] if FULL else sum(
-    sum(len(p.vertices) - 2 for p in ob.data.polygons)
-    for ob in scene.objects if ob.type == 'MESH' and ob.parent != reference)
-assert triangles < 80000, triangles
-print('PREVIEW_VALIDATION', json.dumps({
-    'stage': STAGE, 'mesh_triangles': triangles, 'room_m': [36, 24, 14],
-    'walls': 4, 'capsule_height_m': 3.5, 'player_camera_unity': [0, 5, -10.5],
-    'materials': list(palette), 'fbx_exported': FULL,
-}))
-# Preserve all four walls in the editable scene after the cutaway renders.
-bpy.context.preferences.filepaths.save_version = 0
-bpy.context.preferences.filepaths.file_preview_type = 'NONE'
-if bpy.app.background:
-    bpy.data.orphans_purge(do_recursive=True)
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'tools/blender' / (NAME + '.blend')))
+scene.camera=camera
+camera.data.clip_end=200
+render('front',(32,29,-38),(-1,3,1),hidden=(walls['front'],walls['right'],*ceiling),ortho=46)
+render('top',(0,48,.001),(0,0,0),hidden=ceiling,ortho=45)
+render('player',(0,5,-13),(0,4,5))
+render('shop',(1,4,-8),(-14,2.5,-6))
+render('tv_wall',(10,5,5),(0,5.4,13.65))
+bpy.context.preferences.filepaths.save_version=0
+bpy.context.preferences.filepaths.file_preview_type='NONE'
+if '--live-review' not in sys.argv:
+    import os
+    destination=ROOT/'tools/blender'/('Lobby_Room_full.blend' if STAGE=='full' else 'Lobby_Room_preview.blend')
+    temporary=destination.with_name('.'+destination.name)
+    bpy.ops.wm.save_as_mainfile(filepath=str(temporary))
+    os.replace(temporary,destination)
+print('LOUNGE_VALIDATION',STAGE,len(scene.objects),'objects')

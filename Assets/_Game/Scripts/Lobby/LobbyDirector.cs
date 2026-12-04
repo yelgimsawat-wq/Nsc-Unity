@@ -36,6 +36,8 @@ namespace Nsc.Lobby
         [SerializeField] private float cameraPivotHeight = 1.6f;
         [SerializeField] private float mouseSensitivity = 3f;
         [SerializeField] private float interactRadius = 3.8f;
+        [Tooltip("ระยะกด E ที่แผงควบคุมกลางห้อง — แผงกว้าง ~7 ม. ต้องไกลกว่าจุดอื่น")]
+        [SerializeField] private float missionRadius = 5.6f;
         /// <summary>ภารกิจหนึ่งรายการที่ลูกโลกกลางห้อง — เพิ่มแมพใหม่ = เพิ่มรายการใน Inspector (ฉากต้องอยู่ใน Build Settings)</summary>
         [Serializable]
         public class Mission
@@ -220,7 +222,8 @@ namespace Nsc.Lobby
             if (me == null || station == null) return false;
             Vector3 d = me.Position - station.position;
             d.y = 0f;
-            return d.sqrMagnitude < interactRadius * interactRadius;
+            float r = station == missionGlobe ? missionRadius : interactRadius;
+            return d.sqrMagnitude < r * r;
         }
 
         private void Update()
