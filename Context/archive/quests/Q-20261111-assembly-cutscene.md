@@ -1,5 +1,5 @@
 ### 2026-11-11 — Q-20261111-assembly-cutscene — คัตซีนประกอบร่างหุ่นก่อนเริ่มแมตช์
-- Status: waiting
+- Status: done — ปิดผ่านกระดาน โดย @yelgimsawat-wq 2026-12-06
 - Owner: Claude Code (Fable 5.2) / session 0aeb7258-04d5-4881-aab9-31e8a02f3b4f
 - Goal: Host กด Start แล้วทุกเครื่องเห็นคัตซีน ~8.6 วิ ก่อนเฟส Playing ทุกครั้ง: (1) ลำตัว+หัวลอย แขนขาลอยเข้ามา (2) ตัดเข้าจุดเชื่อม 4 จุด กล้องเอียง ~10° ชิ้นส่วนกระแทกติด (3) ซูมออกมุมต่ำ หุ่นยืนแขนแนบตัวแบบภาพอ้างอิง แล้วยกการ์ดตามปกติ กล้องเลื่อนกลับมุมเล่นปกติ. พื้นหลังสีเหลืองมีแถบวิ่งตลอดแบบการ์ตูน. ยังไม่มีแอนิเมชันท่าทาง ใช้โค้ดขยับกระดูกแทน
 - Files: Assets/_Game/Scripts/Cinematics/AssemblyCutscene.cs (ใหม่), Assets/_Game/Scripts/Feel/ImpactFeel.cs (เลเยอร์ของเอฟเฟกต์), Assets/_Game/Scripts/Match/LimbSelection.cs (หน่วง ServerBeginPlaying + RPC เริ่มคัตซีน), Assets/_Game/Scripts/UI/LobbyManager.cs (ซ่อนหน้าเลือกชิ้นตอนคัตซีนเริ่ม), Assets/nok/BoneLimb/RobotIKControl.cs (accessor Limbs/Model เท่านั้น)
