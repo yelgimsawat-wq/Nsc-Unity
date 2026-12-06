@@ -1,5 +1,5 @@
 ### 2026-11-11 — Q-20261111-arena-brightness — ฉาก RobotArena มืด ปรับให้สว่างขึ้น
-- Status: waiting
+- Status: done — ปิดผ่านกระดาน โดย @yelgimsawat-wq 2026-12-06
 - Owner: Claude Code (Fable 5.2) / session 7dac68ac-01f1-4873-8871-3b113a0a51d2
 - Goal: ผู้ใช้บอก "แมพมืด ลองทำมันสว่างให้หน่อย" + ขอวิจารณ์ภาพปัจจุบันและแนวทางแก้ที่ทำได้. เกณฑ์: มุมกล้องเล่นตอนเริ่ม พื้นสนามรอบหุ่นไม่จมดำ
 - Files: Assets/_Game/Scenes/new/RobotArena.unity (มุมดวงอาทิตย์ Sun เท่านั้น), Assets/nok/scene/RobotArena/RobotArena_Volume.asset (postExposure, contrast, vignette), Assets/nok/scene/RobotArena/Colosseum/Generated/Materials/*.mat (_ShadowTint), Assets/nok/scene/RobotArena/Colosseum/Editor/ColosseumBuilder.cs (ค่า _ShadowTint ที่ใช้ตอนสร้างใหม่), Assets/nok/scene/RobotArena/Colosseum/Generated/Textures/T_SandMacro.png + Colosseum/Editor/ColosseumTextures.cs (คราบพื้น), Assets/_Game/Scenes/new/RobotArena/ (lightmap ชุดใหม่ของฉากนี้)
