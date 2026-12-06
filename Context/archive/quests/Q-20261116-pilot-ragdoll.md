@@ -1,5 +1,5 @@
 ### 2026-11-16 — Q-20261116-pilot-ragdoll — นักบิน chibi: เอาเข้า Unity เดินไปมา เปลี่ยนสีใน Inspector เป็น active ragdoll
-- Status: waiting
+- Status: done — ปิดผ่านกระดาน โดย @yelgimsawat-wq 2026-12-06
 - Owner: Claude Code (Opus 5.5) / session 7dac68ac-01f1-4873-8871-3b113a0a51d2
 - Goal: โมเดลนักบินที่ปั้นใน Blender (หัว+ตัว+rig Humanoid 21 กระดูก+ท่า Walk 24 เฟรม) export เป็น FBX เข้าโปรเจกต์ ตั้ง Humanoid แล้วทำระบบขั้นต่ำ: ผู้เล่น 1 คนเดินไปมาด้วย WASD, เปลี่ยนสีชุดได้จาก Inspector, ตัวเป็น active ragdoll ยุ้ยๆ (ตามแอนิเมชันด้วยสปริง ล้มได้ ลุกเองได้) ทดสอบในฉากใหม่. ยังไม่ทำออนไลน์/ล็อบบี้
 - Files: Assets/_Game/Art/Models/Pilot/ (ใหม่: FBX + วัสดุ), Assets/_Game/Scripts/Pilot/ (ใหม่: PilotRagdoll, PilotSuitColor, PilotFollowCamera), Assets/_Game/Editor/PilotSetup.cs (ใหม่), Assets/_Game/Prefabs/Pilot/ (ใหม่), Assets/_Game/Scenes/new/PilotTest.unity (ใหม่, ไม่ใส่ build list)
