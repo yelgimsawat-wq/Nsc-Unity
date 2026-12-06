@@ -1,5 +1,5 @@
 ### 2026-11-13 — Q-20261113-landing-intro — ลำดับ 5 — superhero landing หลังประกอบร่าง
-- Status: waiting
+- Status: done — ปิดผ่านกระดาน โดย @yelgimsawat-wq 2026-12-06
 - Owner: Claude Code (Fable 5.2) / session 7dac68ac-01f1-4873-8871-3b113a0a51d2 — ผู้ใช้สั่งทำ 2026-11-17
 - Goal: ต่อท้ายคัตซีนประกอบร่าง: หุ่นตกลงมาลงท่า superhero landing ฝุ่น+จอสั่น แล้วเข้าเกม
 - Files: Assets/_Game/Scripts/Cinematics/AssemblyCutscene.cs, Assets/_Game/Scripts/Cinematics/AssemblyCutscene.Sound.cs (ใหม่), Assets/_Game/Scripts/Feel/FeelConfig.cs + Assets/_Game/Resources/FeelConfig.asset (ช่องเสียงคัตซีน), Assets/_Game/Resources/RobotLanding.fbx (ใหม่ — คลิปท่าลงพื้น)
