@@ -4,6 +4,12 @@
 รายการเก่ากว่าย้ายไป [archive/edit-log/](archive/edit-log/) อัตโนมัติ
 
 <!-- entries: managed by tools/context/log-edit.py -->
+- 2026-12-06 22:17 +07:00 · Q-20261206-quest-board-web · files: tools/quest-board/, Context/quests/Q-20261206-quest-board-web.md, Context/quests/Q-20261113-*.md (Category), tools/quest-board/README.md, tools/quest-board/api/login.js, tools/quest-board/api/poll.js, tools/quest-board/api/callback.js (ลบ), tools/quest-board/public/app.js, tools/quest-board/public/app.css, tools/quest-board/.env.example, tools/quest-board/lib/quests.js
+  - แก้: การ์ดเควสอ่านง่ายขึ้น: แก้บั๊กคำว่า false โผล่, แยกลำดับออกจากชื่อและเรียงตามลำดับ, เป้าหมายเป็นข้อความหลัก, ซ่อนข้อความ 'ถัดไป' ที่ซ้ำ, รายละเอียดเต็ม (ไฟล์/ข้อมูลประกอบ/ผลตรวจ/ลิงก์ GitHub) พับไว้
+  - ตรวจ: 2026-12-06 node test.mjs ผ่าน, ดูหน้าจำลองในเครื่องด้วยข้อมูลจริง, redeploy แล้ว
+- 2026-12-01 17:49 +07:00 · Q-20261113-sync-moves · files: Assets/_Game/Scripts/Cinematics/RocketFistMove.cs, Assets/_Game/Resources/RocketFistR.fbx, Assets/_Game/Resources/RocketFistL.fbx, Assets/_Game/Scripts/Feel/FeelConfig.cs, Assets/_Game/Resources/FeelConfig.asset
+  - แก้: ผู้ใช้ไม่เอาท่ากำปั้นปล่อยในเกม — เอา RocketFistMove + คลิป + ช่อง FeelConfig ออก (ย้ายไป scratchpad)
+  - ตรวจ: 2026-12-01 คอมไพล์ 0 error หลังเอาออก
 - 2026-11-22 16:08 +07:00 · Q-20261122-no-step-fall · files: Assets/nok/BoneLimb/RobotIKControl.cs
   - แก้: ตัดกฎล้มสองเท้ายก + อีกเท้ายังลอย = ยก/ถีบจากพื้นไม่ได้ (กดค้างรอได้)
   - ตรวจ: 2026-11-22 dotnet build ไม่มี error จาก RobotIKControl; ยังไม่ได้คอมไพล์ใน Unity/ลองเล่นจริง
@@ -28,9 +34,3 @@
 - 2026-11-06 13:58 +07:00 · Q-20261106-boss-core-loop · files: Assets/_Game/Scripts/Match/BossModeRules.cs, Assets/_Game/Scripts/Match/BossCoreView.cs, Assets/_Game/Scripts/Robot/LimbHealth.cs, Assets/nok/Enemy/Scripts/Attacks/KaijuSpecials.cs, Assets/nok/BoneLimb/UI/RobotArenaHud.cs
   - แก้: โหมดบอส: แพ้เมื่อแกนพลังงานหมด, ปิดฟื้นเลือดเอง ฮีลด้วยเซลล์พลังงานที่บอสหล่น (มือแตะ = เก็บ), บอสถี่ขึ้นตามเฟส + ท่าพิเศษแรงขึ้น/หักแกน, HUD แถบ CORE
   - ตรวจ: 2026-11-06 Play RobotArena (ทีมจำลอง): ทีมเล่นดีชนะ 72 วิ แกน 87%, ทีมไม่ทำอะไรแพ้ 49 วิ, คอมไพล์ 0 error; ยังไม่ได้เล่นคนจริง/เครื่องที่สอง
-- 2026-11-06 12:51 +07:00 · Q-20261105-kaiju-bear-hug · files: Assets/nok/Enemy/Scripts/Attacks/KaijuSpecials.cs, Assets/nok/BoneLimb/RobotIKControl.cs, Assets/_Game/Scripts/Robot/Robot.cs, Assets/nok/Enemy/Animations/Clips/Panda_BearHug.anim, Assets/nok/Enemy/Animations/Clips/Panda_HugStagger.anim, Assets/nok/Enemy/Animations/Controller/PandaKaiju.controller, Context/quests/Q-20261105-kaiju-bear-hug/, Context/quests/Q-20261105-kaiju-bear-hug/hug_slam.mp4, .claude/agents/anim-critic.md, Context/quests/Q-20261105-kaiju-bear-hug.md, Context/quests/Q-20261105-kaiju-bear-hug/hug_arms.mp4, Context/quests/Q-20261105-kaiju-bear-hug/hug_arms_sheet.png, Context/quests/Q-20261105-kaiju-bear-hug/hug_cam.mp4, Context/archive/quests/Q-20261104-kaiju-limb-rip.md, Context/archive/quests/Q-20261105-kaiju-bear-hug.md
-  - แก้: ปิด Quest ไคจูกระชากแขน + ไคจูกอดยกขว้าง ย้ายเข้า archive ตามคำสั่งผู้ใช้
-  - ตรวจ: 2026-11-06 board.py: Board ว่าง, ไม่มีลิงก์ relative ในสองไฟล์
-- 2026-11-05 20:38 +07:00 · Q-20261104-kaiju-limb-rip · files: Assets/nok/Enemy/Scripts/Attacks/KaijuSpecials.cs, Assets/_Game/Scripts/Enemy/EnemyCombat.cs, Assets/_Game/Scripts/Robot/RobotLimb.cs, Assets/nok/BoneLimb/RobotIKControl.cs, Assets/nok/BoneLimb/IKDetach.cs, Assets/nok/Enemy/Animations/Clips/Panda_LimbRip.anim, Assets/nok/Enemy/Animations/Controller/PandaKaiju.controller, Context/quests/Q-20261104-kaiju-limb-rip.md, Context/quests/Q-20261104-kaiju-limb-rip/rip_clip.mp4, Assets/_Game/Scripts/Enemy/EnemyController.cs, Assets/_Game/Prefabs/Enemy/PandaKaiju.prefab, Assets/nok/Enemy/Animations/Clips/Panda_LimbRipL.anim
-  - แก้: กล้องตอนโดนจับ: เห็นแนวดึงชัด เล็งแขนที่โดนดึง โค้งข้ามตอนเข้ามุม
-  - ตรวจ: Play + อัดคลิปผ่าน MCP 2026-11-05

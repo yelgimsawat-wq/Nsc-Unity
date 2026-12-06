@@ -1,5 +1,6 @@
 ### 2026-11-13 — Q-20261113-moveset-shop — ลำดับ 4 — ร้าน waifu 2D + ช่องท่า 3 ช่อง
 - Status: waiting
+- Category: ความคืบหน้าและร้าน
 - Owner: ยังไม่มี — รอทีมรับ (สร้างโดย Claude Code Opus 5.5 / session 7dac68ac-01f1-4873-8871-3b113a0a51d2 ตามคำสั่งผู้ใช้ 2026-11-13)
 - Goal: หน้าร้าน 2D ตามที่วาด (waifu ครึ่งตัว กล่องคำพูด ปุ่ม buy/sell/quit รายการท่าแยก Leg/Arm พร้อมราคา) ขาย moveset ไม่ใช่อาวุธ + หน้าจัดท่าคนละ 3 ช่อง ท่าที่ใครในทีมใส่ก็สุ่มได้ ใส่ซ้ำ 2 คน = เวอร์ชันแรง
 - Files: UI ใหม่ใน Assets/_Game/Scripts/UI/, ภาพ waifu ใน Assets/_Game/Art/

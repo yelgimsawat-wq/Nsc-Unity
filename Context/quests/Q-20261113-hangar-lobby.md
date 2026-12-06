@@ -1,5 +1,6 @@
 ### 2026-11-13 — Q-20261113-hangar-lobby — ลำดับ 5 — ล็อบบี้โรงเก็บหุ่น
 - Status: waiting
+- Category: ล็อบบี้และด่าน
 - Owner: ยังไม่มี — รอทีมรับ (สร้างโดย Claude Code Opus 5.5 / session 7dac68ac-01f1-4873-8871-3b113a0a51d2 ตามคำสั่งผู้ใช้ 2026-11-13)
 - Goal: ฉากล็อบบี้ตามแมพที่ผู้ใช้ออกแบบ: เลือกสี, ลูกโลกกด E เลือกด่าน, ร้าน, ทุกคนพร้อมแล้วเข้าเกม
 - Files: ฉากใหม่ใน Assets/_Game/Scenes/, Assets/_Game/Scripts/UI/LobbyManager.cs

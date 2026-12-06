@@ -1,5 +1,5 @@
 ### 2026-11-13 — Q-20261113-playtest-and-clips — พิสูจน์ตลาด: คนนอกเล่น + คลิปสั้น + หน้า Steam
-- Status: waiting
+- Status: closed — ผู้ใช้สั่งปิด 2026-12-06 (ไม่ได้ทำต่อ)
 - Owner: ยังไม่มี — รอทีมรับ (สร้างโดย Claude Code Opus 5.5 / session 7dac68ac-01f1-4873-8871-3b113a0a51d2 ตามคำสั่งผู้ใช้ 2026-11-13)
 - Goal: ให้คนนอกทีมเล่น 5–10 กลุ่ม จดตรงที่หัวเราะ/เลิกเล่น · ลองคลิปสั้น TikTok/Shorts ดูคลิปไหนคนดูจบและแชร์ · ถ้าผลดี เปิดหน้า Steam เก็บ wishlist + เดโม Next Fest
 - Files: ไม่แก้ไฟล์เกม — ผลเก็บใน Context/quests/Q-20261113-playtest-and-clips/
