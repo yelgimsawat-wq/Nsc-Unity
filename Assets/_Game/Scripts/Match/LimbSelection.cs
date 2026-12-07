@@ -305,8 +305,22 @@ namespace Nsc.Match
             entry.playerName = playerName;
             entry.playerId = playerId;
             entry.connected = true;
+
+            // ชิ้นที่เลือกไว้ที่จอในล็อบบี้ → จองให้เลย (ยังเปลี่ยนในหน้าเลือกชิ้นเดิมได้)
+            Robot primary = PrimaryRobot;
+            if (primary != null && Nsc.Lobby.LobbyChoices.Take(sender, out LimbSlot chosen)
+                && primary.GetLimb(chosen) != null && GetController(primary.NetworkObjectId, chosen) == NoClient)
+            {
+                ReleaseAssignmentOf(sender);
+                entry.robotId = primary.NetworkObjectId;
+                assignments.Add(new LimbAssignment { robotId = primary.NetworkObjectId, slot = chosen, clientId = sender });
+            }
+
             if (index >= 0) players[index] = entry;
             else players.Add(entry);
+
+            // มาจากล็อบบี้และทุกคนได้ชิ้นครบแล้ว → เริ่มเลย ไม่ต้องรอ Host กด Start ในหน้าเลือกชิ้นอีก
+            if (Nsc.Lobby.LobbyChoices.ReadyToAutoStart()) ServerStart();
         }
 
         /// <summary>เลือกหุ่น (= เลือกทีมใน PVP) — 0 = ยกเลิก / ย้ายหุ่นแล้วชิ้นที่จองไว้ถูกปล่อย</summary>
@@ -390,6 +404,11 @@ namespace Nsc.Match
                 return;
             }
 
+            ServerStart();
+        }
+
+        private void ServerStart()
+        {
             if (!CanStart(out string reason))
             {
                 Debug.Log($"[LimbSelection] เริ่มแมตช์ไม่ได้: {reason}");

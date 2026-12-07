@@ -22,13 +22,13 @@ namespace Nsc.Pilot
 
         [Header("ก้าวขา")]
         [Tooltip("ระยะต่อหนึ่งก้าว (ม.) — สั้น = ก้าวถี่แบบเตาะแตะ")]
-        [SerializeField] private float stepLength = 0.45f;
+        [SerializeField] private float stepLength = 1.0f;   // ตัวสูง ~3.5 ม. — 0.45 ก้าวถี่ 5 ก้าว/วิ ดูรีบเกิน
         [Tooltip("เหวี่ยงต้นขาหน้า-หลังกี่องศา")]
-        [SerializeField] private float thighSwing = 35f;
+        [SerializeField] private float thighSwing = 30f;
         [Tooltip("งอเข่าตอนยกขาไปหน้ากี่องศา")]
-        [SerializeField] private float kneeBend = 55f;
+        [SerializeField] private float kneeBend = 45f;
         [Tooltip("แกว่งแขนหน้า-หลังกี่องศา (สลับกับขาข้างเดียวกัน)")]
-        [SerializeField] private float armSwing = 25f;
+        [SerializeField] private float armSwing = 18f;
 
         [Header("เดิน")]
         [SerializeField] private float walkSpeed = 2.4f;
@@ -38,6 +38,16 @@ namespace Nsc.Pilot
         [SerializeField] private float turnSpeed = 6f;
         [Tooltip("เอนหลังตอนเดินเต็มสปีดกี่องศา (ยืนนิ่ง = ตรง)")]
         [SerializeField] private float leanAngle = 8f;
+
+        [Header("วิ่ง (กด Shift)")]
+        [SerializeField] private float runSpeed = 5.5f;
+        [Tooltip("ระยะต่อก้าวตอนวิ่ง — ยาวกว่าเดิน ก้าวไม่ถี่จนดูรีบ")]
+        [SerializeField] private float runStepLength = 1.7f;
+        [Tooltip("คูณมุมเหวี่ยงขา/งอเข่า/แกว่งแขนตอนวิ่ง")]
+        [SerializeField] private float runSwingScale = 1.6f;
+        [SerializeField] private float runArmScale = 2.6f;
+        [Tooltip("โน้มตัวไปหน้าตอนวิ่งเต็มสปีดกี่องศา")]
+        [SerializeField] private float runLean = 10f;
 
         [Header("ความยุ้ย (ยิ่งน้อยยิ่งโยกเยก)")]
         [Tooltip("แรงสปริงข้อต่อที่ดึงตามท่าเดิน")]
@@ -73,12 +83,34 @@ namespace Nsc.Pilot
         private float standHeight, carry, soleY;
         private Vector3 moveInput;
         private Quaternion heading = Quaternion.identity;
-        private float phase, gait;
+        private float phase, gait, run;
         private Transform[] legs, arms;      // โครงเงา: [ต้นซ้าย, ปลายซ้าย, ต้นขวา, ปลายขวา] ของขา/แขน
         private Quaternion[] legRest, armRest; // ท่ายืนของแต่ละท่อน เทียบราก (แขน = ห้อยข้างตัวแล้ว)
         private PhysicsMaterial slick;
 
         public Rigidbody Hips => hips;
+
+        // ---- ทางเข้าสำหรับล็อบบี้ออนไลน์ (LobbyPilot): เจ้าของส่งทิศเดินเอง, เครื่องอื่นได้ทิศ+แรงดึงเข้าตำแหน่งจริงจากเน็ต
+        /// <summary>false = ไม่อ่านคีย์บอร์ดเอง ให้ผู้เรียกตั้ง MoveInput</summary>
+        public bool ReadKeyboard { get; set; } = true;
+        public Vector3 MoveInput { get => moveInput; set => moveInput = Vector3.ClampMagnitude(value, 1f); }
+        /// <summary>ความเร็ว (m/s) ที่บวกเข้าทิศเดิน — ใช้ดึงร่างบนเครื่องอื่นเข้าหาตำแหน่งของเจ้าของ</summary>
+        public Vector3 Steer { get; set; }
+        /// <summary>true = วิ่ง (เร็วขึ้น ก้าวยาว แกว่งแรง โน้มหน้า)</summary>
+        public bool Running { get; set; }
+
+        /// <summary>ย้ายทั้งร่างไปทันที (ระยะเพี้ยนมากเกินจะดึงทัน)</summary>
+        public void Teleport(Vector3 hipsPosition)
+        {
+            if (!hips) return;
+            Vector3 delta = hipsPosition - hips.position;
+            foreach (Part p in parts)
+            {
+                p.rb.position += delta;
+                p.rb.linearVelocity = Vector3.zero;
+                p.rb.angularVelocity = Vector3.zero;
+            }
+        }
 
         private void Awake()
         {
@@ -233,12 +265,13 @@ namespace Nsc.Pilot
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null) return;
+            if (!ReadKeyboard || kb == null) return;
             Vector2 v = Vector2.zero;
             if (kb.wKey.isPressed || kb.upArrowKey.isPressed) v.y += 1;
             if (kb.sKey.isPressed || kb.downArrowKey.isPressed) v.y -= 1;
             if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) v.x += 1;
             if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) v.x -= 1;
+            Running = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             Transform cam = Camera.main ? Camera.main.transform : transform;
             Vector3 f = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized, r = Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized;
             moveInput = Vector3.ClampMagnitude(f * v.y + r * v.x, 1f);        }
@@ -254,24 +287,27 @@ namespace Nsc.Pilot
             // เอนหลังตามความเร็วเดินไปข้างหน้า (เดินแบบอกผาย) — หมุนโครงเงาทั้งตัว เฉพาะแกนหน้า-หลัง
             Vector3 hv = Vector3.ProjectOnPlane(hips.linearVelocity, Vector3.up);
             Vector3 fwd = heading * Quaternion.Euler(0f, -modelYawOffset, 0f) * Vector3.forward;
-            float lean = -Mathf.Clamp01(Vector3.Dot(hv, fwd) / walkSpeed) * leanAngle;
+            bool walking = moveInput.sqrMagnitude > 0.01f;
+            run = Mathf.MoveTowards(run, Running && walking ? 1f : 0f, 3f * dt);   // ค่อยๆ เปลี่ยนท่าเดิน↔วิ่ง
+            float speed = Mathf.Lerp(walkSpeed, runSpeed, run);
+            float lean = Mathf.Clamp01(Vector3.Dot(hv, fwd) / speed) * Mathf.Lerp(-leanAngle, runLean, run);
             animTarget.transform.SetPositionAndRotation(transform.position, Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, fwd)) * heading);
 
             // ก้าวขา: ครึ่งรอบ = หนึ่งก้าว ตามระยะที่ตัวไปจริง ขาซ้าย/ขวาสลับกันครึ่งรอบ
             // ต้นขาแกว่ง sin, เข่างอตอนขากำลังเหวี่ยงไปหน้า (cos > 0) = ยกเท้า; หยุดเดิน = ค่อยๆ หุบขาตรง
             // แขนแกว่งสวนกับขาข้างเดียวกัน (แขนซ้ายไปหน้าพร้อมขาขวา)
-            bool walking = moveInput.sqrMagnitude > 0.01f;
             gait = Mathf.MoveTowards(gait, walking ? 1f : 0f, 4f * dt);
-            phase += Mathf.PI * Mathf.Max(hv.magnitude, walking ? 0.8f : 0f) / stepLength * dt;
+            phase += Mathf.PI * Mathf.Max(hv.magnitude, walking ? 0.8f : 0f) / Mathf.Lerp(stepLength, runStepLength, run) * dt;
+            float swing = Mathf.Lerp(1f, runSwingScale, run), armAmp = armSwing * Mathf.Lerp(1f, runArmScale, run);
             Quaternion root = animTarget.transform.rotation;
             for (int s = 0; s < 2; s++)
             {
                 float ph = phase + s * Mathf.PI;
-                float thigh = Mathf.Sin(ph) * thighSwing * gait;                // + = ขาไปหน้า
-                float knee = Mathf.Max(0f, Mathf.Cos(ph)) * kneeBend * gait;
+                float thigh = Mathf.Sin(ph) * thighSwing * swing * gait;                // + = ขาไปหน้า
+                float knee = Mathf.Max(0f, Mathf.Cos(ph)) * kneeBend * swing * gait;
                 legs[s * 2].rotation = root * Quaternion.AngleAxis(-thigh, Vector3.right) * legRest[s * 2];
                 legs[s * 2 + 1].rotation = root * Quaternion.AngleAxis(-thigh + knee, Vector3.right) * legRest[s * 2 + 1];
-                Quaternion arm = root * Quaternion.AngleAxis(Mathf.Sin(ph) * armSwing * gait, Vector3.right);  // สวนกับขา
+                Quaternion arm = root * Quaternion.AngleAxis(Mathf.Sin(ph) * armAmp * gait, Vector3.right);  // สวนกับขา
                 arms[s * 2].rotation = arm * armRest[s * 2];
                 arms[s * 2 + 1].rotation = arm * armRest[s * 2 + 1];
             }
@@ -317,7 +353,7 @@ namespace Nsc.Pilot
                 float up = carry + (standHeight - dist) * heightSpring - hips.linearVelocity.y * heightDamper;
                 if (up > 0f) hips.AddForce(Vector3.up * up, ForceMode.Acceleration);
                 // เดิน: เร่งทั้งร่างเท่ากัน (ดันแค่สะโพก = เท้าที่ติดพื้นถ่วงไว้ ตัวเอียงแต่ไม่ไป)
-                Vector3 push = (moveInput * walkSpeed - hv) * acceleration;
+                Vector3 push = (moveInput * speed + Steer - hv) * acceleration;
                 foreach (Part p in parts) p.rb.AddForce(push, ForceMode.Acceleration);
             }
         }
