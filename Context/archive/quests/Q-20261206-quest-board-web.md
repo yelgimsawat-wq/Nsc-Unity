@@ -1,5 +1,5 @@
 ### 2026-12-06 — Q-20261206-quest-board-web — กระดานเควสบนเว็บสำหรับทีม (Vercel + GitHub login)
-- Status: active
+- Status: done — ปิดผ่านกระดาน โดย @yelgimsawat-wq 2026-12-07
 - Category: เครื่องมือทีม
 - Owner: Claude Code Opus 5.5 / session 7dac68ac-01f1-4873-8871-3b113a0a51d2 (ตามคำสั่งผู้ใช้ 2026-12-06)
 - Goal: เว็บที่ทีมล็อกอินด้วย GitHub แล้วเห็นเควสเปิด/ปิด กดรับเควส ปล่อยคืน และปิดเควสได้ โดยทุกปุ่ม commit เข้า repo ตรง ๆ (ไฟล์ใน Context/quests ยังเป็นความจริงหนึ่งเดียว) deploy บน Vercel
