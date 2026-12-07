@@ -1,7 +1,7 @@
 ### 2026-11-13 — Q-20261113-spark-ultimate — ลำดับ 2 — หลอด Spark + อัลติ QTE + HUD วง
-- Status: active
+- Status: waiting
 - Category: ระบบต่อสู้
-- Owner: chatchanok0816-stack (@chatchanok0816-stack) — รับผ่านกระดาน 2026-12-07
+- Owner: ยังไม่มี — รอทีมรับ (ปล่อยคืนโดย @chatchanok0816-stack 2026-12-07)
 - Goal: หลอด Spark ร่วมทั้งทีม เติมจากคอมโบ เต็มแล้วกดใช้ → ฉากอัลติ QTE ล้วน ดาเมจแรง พลาด QTE ลดดาเมจ (ไม่ใช่ไม่ออก) ใช้ทั้งบอสและ PVP (ทีมละหลอด) + HUD ตามที่วาด: วง HP + วง Spark ขวาล่าง รูปตัวละครซ้ายล่าง แถบบอสบน
 - Files: สคริปต์ใหม่ใน Assets/_Game/Scripts/Match/, Assets/nok/BoneLimb/UI/RobotArenaHud.cs
 - Context: แผนรวมและเหตุผลอยู่ใน Context/Game-Design.md หัวข้อ "ท่าพิเศษ + Spark + ร้าน" และ "ก่อนลงแรงหนัก ต้องพิสูจน์ 3 เรื่อง". ทำหลัง Q-20261113-sync-moves (ใช้ตัวนับคอมโบร่วมกัน)
