@@ -1,7 +1,7 @@
 ### 2026-11-13 — Q-20261113-hangar-lobby — ลำดับ 5 — ล็อบบี้โรงเก็บหุ่น
-- Status: waiting
+- Status: active
 - Category: ล็อบบี้และด่าน
-- Owner: ยังไม่มี — รอทีมรับ (สร้างโดย Claude Code Opus 5.5 / session 7dac68ac-01f1-4873-8871-3b113a0a51d2 ตามคำสั่งผู้ใช้ 2026-11-13)
+- Owner: chatchanok0816-stack (@chatchanok0816-stack) — รับผ่านกระดาน 2026-12-07
 - Goal: ฉากล็อบบี้ตามแมพที่ผู้ใช้ออกแบบ: เลือกสี, ลูกโลกกด E เลือกด่าน, ร้าน, ทุกคนพร้อมแล้วเข้าเกม
 - Files: ฉากใหม่ใน Assets/_Game/Scenes/, Assets/_Game/Scripts/UI/LobbyManager.cs
 - Context: แผนรวมและเหตุผลอยู่ใน Context/Game-Design.md หัวข้อ "ท่าพิเศษ + Spark + ร้าน" และ "ก่อนลงแรงหนัก ต้องพิสูจน์ 3 เรื่อง". ใหญ่ที่สุดในแผน ทำหลังร้าน (ต้องมีของให้ขายก่อน) — ขอแมพจากผู้ใช้ก่อนเริ่ม
