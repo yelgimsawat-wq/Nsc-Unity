@@ -44,6 +44,7 @@ namespace Nsc.Match
             100f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         public static BossModeRules Current { get; private set; }
+        public EnemyHealth Boss => boss;
         public float Core01 => maxCore > 0f ? Mathf.Clamp01(core.Value / maxCore) : 0f;
 
         public const float CellFlightTime = 0.8f;
@@ -85,7 +86,7 @@ namespace Nsc.Match
         protected override void Update()
         {
             base.Update();
-            if (!IsServer || session == null || !session.IsPlaying) return;
+            if (!IsServer || session == null || !session.IsPlaying || session.Ultimate.active) return;
             TrackBossDamage();
             LeakCore(Time.deltaTime);
         }
@@ -93,7 +94,7 @@ namespace Nsc.Match
         // เช็คเก็บเซลล์หลัง IK วางมือแล้ว — ใน Update มือหุ่น IK ยังอยู่ที่เป้าเฟรมก่อน (ห่างมือจริงได้เกินรัศมีเก็บ)
         private void LateUpdate()
         {
-            if (!IsServer || session == null || !session.IsPlaying) return;
+            if (!IsServer || session == null || !session.IsPlaying || session.Ultimate.active) return;
             UpdateCells();
         }
 

@@ -11,6 +11,7 @@ namespace Nsc.Combat
         MeleeWeapon,
         Projectile,
         EnemyMelee,
-        EnemyUltimate
+        EnemyUltimate,
+        PlayerUltimate
     }
 }

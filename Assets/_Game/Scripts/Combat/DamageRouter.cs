@@ -23,7 +23,9 @@ namespace Nsc.Combat
         public static bool TryApply(IDamageable target, DamageInfo info)
         {
             if (target == null || !IsAllowed(target, info)) return false;
-            return target.ServerApplyDamage(info);
+            if (!target.ServerApplyDamage(info)) return false;
+            MatchSession.Current?.ServerRegisterComboHit(target, info);
+            return true;
         }
 
         /// <summary>ตรวจกติกาโดยไม่ทำดาเมจ — ใช้ตัดสินว่าการชนครั้งนี้ "เข้าเป้า" ไหมก่อนส่งจริง</summary>

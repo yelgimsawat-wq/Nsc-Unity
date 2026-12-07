@@ -1,10 +1,13 @@
 using DG.Tweening;
+using Nsc.Combat;
 using Nsc.Match;
 using Nsc.Robots;
+using NscUnity.Items;
 using NscGame.Enemy;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Playables;
 using UnityEngine.UI;
 
 namespace Nsc.BoneLimb
@@ -24,6 +27,8 @@ namespace Nsc.BoneLimb
         [SerializeField] private TMP_FontAsset headFont;
         [Tooltip("ฟอนต์ตัวเล็ก (Inter Bold)")]
         [SerializeField] private TMP_FontAsset bodyFont;
+        [Tooltip("ภาพนักบินมุมซ้ายล่าง (ว่าง = ใช้ไอคอนหุ่นที่สร้างจาก UI)")]
+        [SerializeField] private Sprite pilotPortrait;
 
         [Header("สี")]
         [SerializeField] private Color accent = new Color(0.25f, 0.9f, 1f);
@@ -101,7 +106,15 @@ namespace Nsc.BoneLimb
         private int corePctShown = -1;
         private Color coreFlashColor;
         private Tween coreShake;
-        private bool coreMode;
+
+        // HUD วงตามภาพร่าง: HP วงใน, Spark วงนอก, ภาพนักบินซ้ายล่าง
+        private HudArc hpRing, sparkRing;
+        private TMP_Text ringHpText, sparkText, sparkPrompt;
+        private HudShape qteShade;
+        private RectTransform qteRect, qteCursor;
+        private HudShape qteProgress;
+        private TMP_Text qteTitle, qteHint, qteScore;
+        private byte lastSubmittedBeat = byte.MaxValue;
 
         // หลอดเลือดบอส (บนกลางจอ)
         private const float BossBarWidth = 860f;
@@ -120,10 +133,20 @@ namespace Nsc.BoneLimb
         private RectTransform resultTitleRect;
         private TMP_Text resultTitle, resultTime;
         private TMP_Text resultSub, resultWait;
+        private TMP_Text clientExitText;
         private HudShape resultBand;
         private GameObject hostButtons, clientButtons;
         private bool resultShown;
         private Sequence resultSeq;
+        private Tween resultDelay;
+        [Header("ฉากจบตอนชนะ (ว่าง = โชว์ผลทันที)")]
+        [SerializeField] private PlayableDirector endingCutscene;
+        [SerializeField] private float victoryPanelDelay;
+        // เกรดนับคอมโบสูงสุดของทีม (ผู้ใช้ตัดสิน 2026-11-13) — ตัวเลขปรับได้ที่นี่ที่เดียว
+        private static readonly (int minCombo, string grade, int money)[] Grades =
+        {
+            (30, "A+", 500), (20, "A", 350), (12, "B", 250), (6, "C", 150), (0, "D", 80)
+        };
         private AudioClip winClip, loseClip;
         private AudioSource musicSource;
 
@@ -160,6 +183,7 @@ namespace Nsc.BoneLimb
             if (bossShake != null && bossShake.IsActive()) bossShake.Kill(false);
             if (coreShake != null && coreShake.IsActive()) coreShake.Kill(false);
             if (resultSeq != null && resultSeq.IsActive()) resultSeq.Kill(false);
+            if (resultDelay != null && resultDelay.IsActive()) resultDelay.Kill(false);
             if (resultShown) UiFocus.Pop(this);
             if (vignette && vignette.texture) Destroy(vignette.texture);
             foreach (AudioClip clip in new[] { alarmClip, onlineClip, winClip, loseClip })
@@ -183,6 +207,8 @@ namespace Nsc.BoneLimb
             if (Time.unscaledTime >= nextNames) { nextNames = Time.unscaledTime + 0.5f; RefreshNames(); }
             for (int i = 0; i < cards.Length && i < control.LimbCount; i++) TickCard(i, dt); // โหมดบอสก็ยังคำนวณ (ขอบจอแดงตอนชิ้นเราโดนมาจากตรงนี้) แค่ไม่แสดง
             TickCore(dt);
+            TickRingHud();
+            TickQte();
             TickDown(dt);
         }
 
@@ -191,12 +217,6 @@ namespace Nsc.BoneLimb
         {
             BossModeRules rules = BossModeRules.Current;
             bool on = rules != null;
-            if (on != coreMode)
-            {
-                coreMode = on;
-                foreach (Card c in cards) c.rect.gameObject.SetActive(!on);
-                coreRect.gameObject.SetActive(on);
-            }
             if (!on) return;
 
             float core = rules.Core01;
@@ -477,6 +497,176 @@ namespace Nsc.BoneLimb
             BuildCore(c);
             BuildWarning(c);
             BuildBoss(c);
+            BuildRingHud(c);
+            BuildQte(c);
+            foreach (Card card in cards) card.rect.gameObject.SetActive(false);
+            coreRect.gameObject.SetActive(false);
+        }
+
+        private void BuildRingHud(Transform parent)
+        {
+            var frame = new GameObject("PilotPortrait", typeof(RectTransform));
+            var portrait = (RectTransform)frame.transform;
+            portrait.SetParent(parent, false);
+            portrait.anchorMin = portrait.anchorMax = portrait.pivot = Vector2.zero;
+            portrait.anchoredPosition = new Vector2(36f, 34f);
+            portrait.sizeDelta = new Vector2(210f, 220f);
+            Shape(portrait, "PortraitBack", Vector2.zero, portrait.sizeDelta, panel);
+            Shape(portrait, "PortraitEdge", new Vector2(0f, 216f), new Vector2(210f, 4f), accent);
+            if (pilotPortrait)
+            {
+                Image picture = New<Image>(portrait, "Pilot", Vector2.zero, Vector2.one,
+                    new Vector2(8f, 28f), new Vector2(-8f, -12f));
+                picture.sprite = pilotPortrait;
+                picture.preserveAspect = true;
+            }
+            else
+            {
+                HudArc head = New<HudArc>(portrait, "PilotHead", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+                Place(head.rectTransform, new Vector2(65f, 104f), new Vector2(80f, 80f));
+                head.Thickness = 40f;
+                head.color = new Color(0.82f, 0.9f, 0.96f);
+                HudShape body = Shape(portrait, "PilotBody", new Vector2(46f, 30f), new Vector2(118f, 76f), accent);
+                body.slant = 0.12f;
+                Shape(portrait, "PilotVisor", new Vector2(80f, 135f), new Vector2(50f, 13f), panel);
+            }
+            TMP_Text portraitName = Tmp(portrait, "PilotLabel", bodyFont, 20f, TextAlignmentOptions.Center,
+                new Vector2(8f, 4f), new Vector2(194f, 28f));
+            portraitName.text = "PILOT";
+            portraitName.color = accent;
+
+            var circle = new GameObject("HpSparkRings", typeof(RectTransform));
+            RectTransform rt = (RectTransform)circle.transform;
+            rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
+            rt.anchoredPosition = new Vector2(-36f, 30f);
+            rt.sizeDelta = new Vector2(260f, 264f);
+            Shape(rt, "RingPanel", Vector2.zero, rt.sizeDelta, panel);
+
+            HudArc outerBack = New<HudArc>(rt, "SparkBack", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            Place(outerBack.rectTransform, new Vector2(15f, 17f), new Vector2(230f, 230f));
+            outerBack.Thickness = 12f;
+            outerBack.color = new Color(1f, 1f, 1f, 0.12f);
+            sparkRing = New<HudArc>(rt, "Spark", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            Place(sparkRing.rectTransform, new Vector2(15f, 17f), new Vector2(230f, 230f));
+            sparkRing.Thickness = 13f;
+            sparkRing.color = warning;
+
+            HudArc innerBack = New<HudArc>(rt, "HpBack", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            Place(innerBack.rectTransform, new Vector2(39f, 41f), new Vector2(182f, 182f));
+            innerBack.Thickness = 18f;
+            innerBack.color = new Color(1f, 1f, 1f, 0.12f);
+            hpRing = New<HudArc>(rt, "Hp", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            Place(hpRing.rectTransform, new Vector2(39f, 41f), new Vector2(182f, 182f));
+            hpRing.Thickness = 19f;
+            hpRing.color = accent;
+            ringHpText = Tmp(rt, "HpPct", headFont, 45f, TextAlignmentOptions.Center,
+                new Vector2(51f, 106f), new Vector2(158f, 54f));
+            sparkText = Tmp(rt, "SparkPct", bodyFont, 22f, TextAlignmentOptions.Center,
+                new Vector2(50f, 76f), new Vector2(160f, 30f));
+            sparkPrompt = Tmp(rt, "UltimatePrompt", bodyFont, 18f, TextAlignmentOptions.Center,
+                new Vector2(28f, 4f), new Vector2(204f, 32f));
+        }
+
+        private void BuildQte(Transform parent)
+        {
+            qteShade = New<HudShape>(parent, "UltimateShade", Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero);
+            qteShade.color = new Color(0.01f, 0.02f, 0.05f, 0.88f);
+            qteShade.slant = 0f;
+            qteShade.gameObject.SetActive(false);
+            var go = new GameObject("UltimateQTE", typeof(RectTransform));
+            qteRect = (RectTransform)go.transform;
+            qteRect.SetParent(parent, false);
+            qteRect.anchorMin = qteRect.anchorMax = qteRect.pivot = new Vector2(0.5f, 0.5f);
+            qteRect.anchoredPosition = Vector2.zero;
+            qteRect.sizeDelta = new Vector2(720f, 242f);
+            Shape(qteRect, "Back", Vector2.zero, qteRect.sizeDelta, new Color(0.02f, 0.04f, 0.08f, 0.92f));
+            Shape(qteRect, "Edge", new Vector2(0f, 237f), new Vector2(720f, 5f), warning);
+            qteTitle = Tmp(qteRect, "Title", headFont, 54f, TextAlignmentOptions.Center,
+                new Vector2(30f, 163f), new Vector2(660f, 66f));
+            qteScore = Tmp(qteRect, "Score", bodyFont, 22f, TextAlignmentOptions.Center,
+                new Vector2(30f, 136f), new Vector2(660f, 32f));
+            Shape(qteRect, "BarBack", new Vector2(50f, 84f), new Vector2(620f, 22f), new Color(1f, 1f, 1f, 0.13f));
+            qteProgress = Shape(qteRect, "Progress", new Vector2(50f, 84f), new Vector2(620f, 22f), accent);
+            qteProgress.slant = 0f;
+            float zoneX = 50f + 620f * (float)(MatchSession.BeatHitStart / MatchSession.BeatSeconds);
+            float zoneWidth = 620f * (float)((MatchSession.BeatHitEnd - MatchSession.BeatHitStart) / MatchSession.BeatSeconds);
+            Shape(qteRect, "HitZone", new Vector2(zoneX, 80f), new Vector2(zoneWidth, 30f), new Color(1f, 0.75f, 0.18f, 0.55f));
+            qteCursor = Shape(qteRect, "Cursor", new Vector2(48f, 73f), new Vector2(4f, 44f), Color.white).rectTransform;
+            qteHint = Tmp(qteRect, "Hint", bodyFont, 25f, TextAlignmentOptions.Center,
+                new Vector2(40f, 22f), new Vector2(640f, 40f));
+            qteRect.gameObject.SetActive(false);
+        }
+
+        private void TickRingHud()
+        {
+            float hp = 1f;
+            BossModeRules bossRules = BossModeRules.Current;
+            if (bossRules != null) hp = bossRules.Core01;
+            else if (control.Robot != null)
+            {
+                float sum = 0f;
+                int count = 0;
+                foreach (LimbSlot slot in LimbSlots.All)
+                {
+                    RobotLimb limb = control.Robot.GetLimb(slot);
+                    if (limb == null || limb.Health == null) continue;
+                    sum += limb.IsAttached ? limb.Health.HpPercent : 0f;
+                    count++;
+                }
+                if (count > 0) hp = sum / count;
+            }
+            MatchSession session = MatchSession.Current;
+            Team team = control.Robot != null ? control.Robot.GetTeam() : Team.None;
+            float spark = session != null ? session.Spark01(team) : 0f;
+            hpRing.Fill = hp;
+            hpRing.color = hp > 0.5f ? accent : hp > 0.25f ? warning : danger;
+            sparkRing.Fill = spark;
+            sparkRing.color = spark >= 1f ? Color.Lerp(warning, Color.white,
+                0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : warning;
+            ringHpText.text = Mathf.CeilToInt(hp * 100f) + "%";
+            sparkText.text = "SPARK  " + Mathf.FloorToInt(spark * 100f) + "%";
+            sparkPrompt.text = spark >= 1f ? "[U] ULTIMATE" : "COMBO  x" + (session != null ? session.Combo(team) : 0);
+            sparkPrompt.color = spark >= 1f ? warning : accent;
+        }
+
+        private void TickQte()
+        {
+            MatchSession session = MatchSession.Current;
+            if (session == null)
+            {
+                qteRect.gameObject.SetActive(false);
+                qteShade.gameObject.SetActive(false);
+                return;
+            }
+            Team team = control.Robot != null ? control.Robot.GetTeam() : Team.None;
+            UltimateQteState state = session.Ultimate;
+            if (!state.active)
+            {
+                qteRect.gameObject.SetActive(false);
+                qteShade.gameObject.SetActive(false);
+                lastSubmittedBeat = byte.MaxValue;
+                if (session.IsPlaying && session.Spark01(team) >= 1f && !UiFocus.IsCaptured &&
+                    InputCompat.GetKeyDown(KeyCode.U)) session.RequestUltimateRpc();
+                return;
+            }
+            qteRect.gameObject.SetActive(true);
+            qteShade.gameObject.SetActive(true);
+            bool mine = state.team == (byte)team;
+            double elapsed = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time - state.beatStart : 0;
+            float progress = Mathf.Clamp01((float)(elapsed / MatchSession.BeatSeconds));
+            qteProgress.Fill = progress;
+            qteCursor.anchoredPosition = new Vector2(48f + 620f * progress, 73f);
+            qteTitle.text = mine ? "ULTIMATE QTE" : "OPPONENT ULTIMATE";
+            qteScore.text = $"BEAT {state.beat + 1}/{MatchSession.UltimateBeats}     PERFECT {state.hits}";
+            qteHint.text = mine ? "PRESS [SPACE] IN THE GOLD ZONE" : "DEFEND AFTER THE QTE";
+            if (mine && elapsed >= 0 && lastSubmittedBeat != state.beat &&
+                InputCompat.GetKeyDown(KeyCode.Space))
+            {
+                lastSubmittedBeat = state.beat;
+                session.SubmitUltimateBeatRpc(state.beat);
+            }
         }
 
         private void BuildCore(Transform parent)
@@ -719,16 +909,48 @@ namespace Nsc.BoneLimb
 
         private void ShowResult(MatchResult r)
         {
-            resultShown = true;
+            resultShown = true; // กันเรียกซ้ำ = บวกเงินครั้งเดียวต่อแมตช์
             UiFocus.Push(this); // เมาส์เป็นของปุ่ม หุ่นไม่ขยับตามคลิก
-            Color tone = r.victory ? accent : danger;
-            resultTitle.text = r.victory ? "VICTORY" : "DEFEAT";
+
+            // เกรด + เงิน: โหมดบอสกับ PVP เท่านั้น คนดู PVP ที่ไม่มีทีมไม่ได้
+            bool pvp = r.winningTeam != Team.None;
+            Team team = pvp && control && control.Robot != null ? control.Robot.GetTeam() : Team.None;
+            bool spectator = pvp && team == Team.None;
+            bool won = pvp ? team == r.winningTeam : r.victory;
+            clientExitText.text = pvp ? "MAIN MENU" : "LEAVE";
+            string grade = null;
+            int combo = 0, money = 0;
+            if (pvp ? team != Team.None : BossModeRules.Current != null)
+            {
+                combo = team == Team.Red ? r.redBestCombo : team == Team.Blue ? r.blueBestCombo : r.bossBestCombo;
+                var g = System.Array.Find(Grades, x => combo >= x.minCombo);
+                grade = g.grade;
+                money = won ? g.money : g.money / 2;
+                PlayerWallet.Add(money);
+            }
+
+            if (won && !pvp && endingCutscene != null)
+            {
+                root.alpha = 0f;
+                endingCutscene.Play();
+                resultDelay = DOVirtual.DelayedCall(Mathf.Max(0f, victoryPanelDelay), () => PresentResult(r, pvp, spectator, won, grade, combo, money)).SetUpdate(true);
+                return;
+            }
+
+            PresentResult(r, pvp, spectator, won, grade, combo, money);
+        }
+
+        private void PresentResult(MatchResult r, bool pvp, bool spectator, bool won, string grade, int combo, int money)
+        {
+            Color tone = spectator ? Color.white : won ? accent : danger;
+            resultTitle.text = spectator ? "MATCH OVER" : won ? "VICTORY" : "DEFEAT";
             resultTitle.color = tone;
             resultBand.color = new Color(tone.r * 0.25f, tone.g * 0.25f, tone.b * 0.25f, 0.85f);
-            resultSub.text = r.victory ? "KAIJU NEUTRALIZED" : Nsc.Match.BossModeRules.Current ? "CORE DEPLETED — ROBOT DESTROYED" : "ALL LIMBS LOST — ROBOT DESTROYED"; // โหมดบอสแพ้ = แกนพลังงานหมด | PVP ใช้ HUD นี้ด้วย คงข้อความเดิม
+            resultSub.text = pvp ? $"{r.winningTeam.DisplayName().ToUpperInvariant()} TEAM WINS" : won ? "KAIJU NEUTRALIZED" : Nsc.Match.BossModeRules.Current ? "CORE DEPLETED — ROBOT DESTROYED" : "ALL LIMBS LOST — ROBOT DESTROYED";
+            resultSub.color = pvp ? r.winningTeam.DisplayColor() : Color.white;
             int sec = Mathf.Max(0, Mathf.FloorToInt(r.time));
             resultTime.text = $"TIME  {sec / 60:00}:{sec % 60:00}";
-            if (audioSource) audioSource.PlayOneShot(r.victory ? winClip : loseClip, alarmVolume * 1.6f);
+            if (audioSource) audioSource.PlayOneShot(won ? winClip : loseClip, alarmVolume * 1.6f);
 
             result.gameObject.SetActive(true);
             result.alpha = 0f;
@@ -738,6 +960,72 @@ namespace Nsc.BoneLimb
             resultSeq.Append(result.DOFade(1f, 0.35f).SetEase(Ease.OutCubic));
             resultSeq.Join(resultTitleRect.DOScale(Vector3.one, 0.55f).SetEase(Ease.OutBack));
             resultSeq.Join(DOTween.To(() => resultTitle.characterSpacing, v => resultTitle.characterSpacing = v, 24f, 0.6f).SetEase(Ease.OutCubic));
+
+            if (grade == null) return;
+            if (won && !pvp) { SlamResult(grade, combo, money, sec); return; }
+
+            TMP_Text line = Tmp(result.transform, "GradeLine", headFont, 56f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(1400f, 80f));
+            Center(line.rectTransform, new Vector2(0f, -350f));
+            line.color = new Color(1f, 0.85f, 0.29f);
+            line.text = $"GRADE {grade}      COMBO x{combo}      +{money} G";
+        }
+
+        // ชนะบอส: พื้นโปร่งให้เห็นหุ่น+ระเบิดของ cutscene แล้วตัวอักษรกระแทกเข้าทีละชิ้นแบบไตเติลเซนไต
+        private void SlamResult(string grade, int combo, int money, int sec)
+        {
+            foreach (Transform child in result.transform)
+            {
+                if (child.name == "Dim") child.GetComponent<Image>().color = Color.clear; // ยังกันคลิกทะลุ
+                else if (child.name is "Band" or "LineTop" or "LineBottom" or "Title" or "Sub" or "Time") child.gameObject.SetActive(false);
+            }
+
+            Center((RectTransform)hostButtons.transform, new Vector2(0f, -430f)); // ลงล่างสุด ไม่บังหุ่น
+            Center((RectTransform)clientButtons.transform, new Vector2(0f, -430f));
+            Center(resultWait.rectTransform, new Vector2(0f, -500f));
+
+            Color gold = new Color(1f, 0.92f, 0.25f), orange = new Color(1f, 0.45f, 0.05f);
+            // ข้อความ, ตำแหน่ง (จอ 1920x1080), ขนาด, เอียง, เวลาที่กระแทก — กลางจอเว้นไว้ให้หุ่น
+            Slam("BOSS DOWN!", new Vector2(0f, 390f), 200f, 4f, 0.15f, gold, orange);
+            Slam("GRADE", new Vector2(-660f, 215f), 64f, 7f, 0.6f, Color.white, Color.white);
+            Slam(grade, new Vector2(-660f, -15f), 400f, 7f, 0.6f, gold, orange);
+            Slam($"COMBO x{combo}", new Vector2(640f, 110f), 92f, 4f, 1.05f, Color.white, gold);
+            Slam($"TIME {sec / 60:00}:{sec % 60:00}", new Vector2(640f, -5f), 92f, 4f, 1.3f, Color.white, gold);
+            Slam($"+{money} G", new Vector2(640f, -135f), 120f, 4f, 1.55f, gold, orange);
+        }
+
+        private void Slam(string value, Vector2 position, float size, float tilt, float at, Color top, Color bottom)
+        {
+            var piece = new GameObject("Slam_" + value, typeof(RectTransform), typeof(CanvasGroup));
+            var rect = (RectTransform)piece.transform;
+            rect.SetParent(result.transform, false);
+            Center(rect, position);
+            rect.localRotation = Quaternion.Euler(0f, 0f, tilt);
+
+            // สองชั้น: เงาดำเยื้องลง แล้วตัวหน้าไล่สีขอบแดงเข้ม
+            for (int layer = 0; layer < 2; layer++)
+            {
+                TMP_Text text = Tmp(rect, layer == 0 ? "Shadow" : "Face", headFont, size, TextAlignmentOptions.Center, Vector2.zero, new Vector2(1800f, size * 1.4f));
+                Center(text.rectTransform, layer == 0 ? new Vector2(size * 0.05f, -size * 0.05f) : Vector2.zero);
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                text.fontStyle = FontStyles.Bold;
+                text.characterSpacing = 0f;
+                text.text = value;
+                text.outlineColor = layer == 0 ? new Color32(20, 0, 0, 255) : new Color32(120, 10, 0, 255);
+                text.outlineWidth = 0.25f;
+                text.fontMaterial.SetFloat(ShaderUtilities.ID_FaceDilate, 0.2f);
+                text.UpdateMeshPadding();
+                text.color = layer == 0 ? new Color(0.08f, 0f, 0f) : Color.white;
+                if (layer == 0) continue;
+                text.enableVertexGradient = true;
+                text.colorGradient = new VertexGradient(top, top, bottom, bottom);
+            }
+
+            CanvasGroup group = piece.GetComponent<CanvasGroup>();
+            group.alpha = 0f;
+            rect.localScale = Vector3.one * 2.4f;
+            resultSeq.Insert(at, group.DOFade(1f, 0.08f));
+            resultSeq.Insert(at, rect.DOScale(Vector3.one, 0.18f).SetEase(Ease.InCubic));
+            resultSeq.Insert(at + 0.18f, rect.DOPunchScale(Vector3.one * 0.12f, 0.16f));
         }
 
         private void BuildResult()
@@ -788,7 +1076,12 @@ namespace Nsc.BoneLimb
             });
             AddButton(hostButtons.transform, "MAIN MENU", new Vector2(180f, 0f), new Color(0.75f, 0.82f, 0.88f), () =>
             {
-                if (MatchSession.Current != null) MatchSession.Current.ServerReturnEveryoneToMenu();
+                if (MatchSession.Current == null) return;
+                if (MatchSession.Current.Result.winningTeam != Team.None)
+                {
+                    if (SessionService.Instance != null) _ = SessionService.Instance.LeaveAsync();
+                }
+                else MatchSession.Current.ServerReturnEveryoneToMenu();
             });
 
             clientButtons = new GameObject("ClientButtons", typeof(RectTransform));
@@ -798,6 +1091,7 @@ namespace Nsc.BoneLimb
             {
                 if (SessionService.Instance != null) _ = SessionService.Instance.LeaveAsync();
             });
+            clientExitText = clientButtons.GetComponentInChildren<TMP_Text>();
             resultWait = Tmp(c, "Wait", bodyFont, 18f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(800f, 30f));
             resultWait.characterSpacing = 6f;
             Center(resultWait.rectTransform, new Vector2(0f, -260f));
@@ -948,6 +1242,51 @@ namespace Nsc.BoneLimb
             AudioClip clip = AudioClip.Create(name, data.Length, 1, rate, false);
             clip.SetData(data, 0);
             return clip;
+        }
+    }
+
+    [RequireComponent(typeof(CanvasRenderer))]
+    public sealed class HudArc : MaskableGraphic
+    {
+        private float fill = 1f;
+        private float thickness = 12f;
+
+        public float Fill
+        {
+            get => fill;
+            set { value = Mathf.Clamp01(value); if (Mathf.Approximately(fill, value)) return; fill = value; SetVerticesDirty(); }
+        }
+
+        public float Thickness
+        {
+            get => thickness;
+            set { thickness = Mathf.Max(0f, value); SetVerticesDirty(); }
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            if (fill <= 0f) return;
+            Rect rect = GetPixelAdjustedRect();
+            float outer = Mathf.Min(rect.width, rect.height) * 0.5f;
+            float inner = Mathf.Max(0f, outer - thickness);
+            const int segments = 64;
+            int count = Mathf.CeilToInt(segments * fill);
+            Color32 tint = color;
+            for (int i = 0; i < count; i++)
+            {
+                float a = -Mathf.PI * 0.5f + Mathf.PI * 2f * i / segments;
+                float b = -Mathf.PI * 0.5f + Mathf.PI * 2f * Mathf.Min((i + 1f) / segments, fill);
+                Vector2 from = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                Vector2 to = new Vector2(Mathf.Cos(b), Mathf.Sin(b));
+                int offset = vh.currentVertCount;
+                vh.AddVert(rect.center + from * inner, tint, Vector4.zero);
+                vh.AddVert(rect.center + from * outer, tint, Vector4.zero);
+                vh.AddVert(rect.center + to * outer, tint, Vector4.zero);
+                vh.AddVert(rect.center + to * inner, tint, Vector4.zero);
+                vh.AddTriangle(offset, offset + 1, offset + 2);
+                vh.AddTriangle(offset, offset + 2, offset + 3);
+            }
         }
     }
 }

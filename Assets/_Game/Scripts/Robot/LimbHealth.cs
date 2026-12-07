@@ -168,7 +168,8 @@ namespace Nsc.Robots
 
         /// <summary>บอสมี VFX ยืนยันการโดนของตัวเองอยู่แล้ว — ชิ้นส่วนเล่นเอฟเฟกต์เฉพาะตอนโดนผู้เล่นตี</summary>
         private static bool ShowsHitEffects(DamageSource source) =>
-            source == DamageSource.Punch || source == DamageSource.Kick || source == DamageSource.MeleeWeapon;
+            source == DamageSource.Punch || source == DamageSource.Kick ||
+            source == DamageSource.MeleeWeapon || source == DamageSource.PlayerUltimate;
 
         /// <summary>[SERVER] ต่อกลับแล้วเติมเลือดเต็มตามเพดานปัจจุบัน</summary>
         public void ServerRefill()

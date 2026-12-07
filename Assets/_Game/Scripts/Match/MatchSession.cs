@@ -1,11 +1,36 @@
 using System;
 using System.Collections;
+using Nsc.Combat;
+using Nsc.Robots;
+using NscGame.Enemy;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Nsc.Match
 {
+    public struct UltimateQteState : INetworkSerializable, IEquatable<UltimateQteState>
+    {
+        public bool active;
+        public byte team;
+        public byte beat;
+        public byte hits;
+        public double beatStart;
+
+        public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+        {
+            serializer.SerializeValue(ref active);
+            serializer.SerializeValue(ref team);
+            serializer.SerializeValue(ref beat);
+            serializer.SerializeValue(ref hits);
+            serializer.SerializeValue(ref beatStart);
+        }
+
+        public bool Equals(UltimateQteState other) =>
+            active == other.active && team == other.team && beat == other.beat &&
+            hits == other.hits && beatStart.Equals(other.beatStart);
+    }
+
     /// <summary>
     /// เจ้าของเฟสของแมตช์ในฉากนี้คนเดียว (เตรียมตัว → เล่น → จบ) และผลลัพธ์
     /// เป็นผู้เขียน GameplayGate คนเดียว — แขนขา ไอเทม HUD อ่าน gate ไม่ต้องรู้จักลอบบี้หรือโหมด
@@ -26,11 +51,31 @@ namespace Nsc.Match
         private readonly NetworkVariable<MatchPhase> phase = new NetworkVariable<MatchPhase>(
             MatchPhase.Preparing, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<float> sparkBoss = new NetworkVariable<float>(0f);
+        private readonly NetworkVariable<float> sparkRed = new NetworkVariable<float>(0f);
+        private readonly NetworkVariable<float> sparkBlue = new NetworkVariable<float>(0f);
+        private readonly NetworkVariable<int> comboBoss = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<int> comboRed = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<int> comboBlue = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<UltimateQteState> ultimate = new NetworkVariable<UltimateQteState>(default);
+
+        private readonly TeamComboCounter bossCounter = new TeamComboCounter();
+        private readonly TeamComboCounter redCounter = new TeamComboCounter();
+        private readonly TeamComboCounter blueCounter = new TeamComboCounter();
+        public const byte UltimateBeats = 3;
+        public const double BeatSeconds = 1.8;
+        public const double BeatHitStart = 0.85;
+        public const double BeatHitEnd = 1.35;
+
         private float startTime;
 
         public MatchPhase Phase => phase.Value;
         public MatchResult Result => result.Value;
         public bool IsPlaying => phase.Value == MatchPhase.Playing;
+        public UltimateQteState Ultimate => ultimate.Value;
+        public float Spark01(Team team) => Meter(team).Value;
+        public int Combo(Team team) => ComboValue(team).Value;
+        public int BestCombo(Team team) => Counter(team).Best;
 
         /// <summary>ยิงบนทุกเครื่องเมื่อเฟสเปลี่ยน (รวมตอนเข้าห้องช้าแล้วเฟสไม่ใช่ Preparing)</summary>
         public event Action<MatchPhase> PhaseChanged;
@@ -55,6 +100,7 @@ namespace Nsc.Match
         {
             base.OnNetworkSpawn();
             phase.OnValueChanged += OnPhaseValueChanged;
+            ultimate.OnValueChanged += OnUltimateValueChanged;
             ApplyGate(phase.Value);
 
             // client ที่เข้าห้องช้า — แจ้งเฟสปัจจุบันทันที
@@ -66,6 +112,7 @@ namespace Nsc.Match
         public override void OnNetworkDespawn()
         {
             phase.OnValueChanged -= OnPhaseValueChanged;
+            ultimate.OnValueChanged -= OnUltimateValueChanged;
             base.OnNetworkDespawn();
         }
 
@@ -82,8 +129,125 @@ namespace Nsc.Match
             PhaseChanged?.Invoke(current);
         }
 
-        private static void ApplyGate(MatchPhase current) =>
-            GameplayGate.Set(canAct: current == MatchPhase.Playing, canDamage: current == MatchPhase.Playing);
+        private void OnUltimateValueChanged(UltimateQteState previous, UltimateQteState current) => ApplyGate(phase.Value);
+
+        private void ApplyGate(MatchPhase current)
+        {
+            bool playing = current == MatchPhase.Playing && !ultimate.Value.active;
+            GameplayGate.Set(canAct: playing, canDamage: playing);
+        }
+
+        private void Update()
+        {
+            if (!IsServer || !IsPlaying) return;
+            double now = NetworkManager.ServerTime.Time;
+            if (bossCounter.Expire(now)) comboBoss.Value = 0;
+            if (redCounter.Expire(now)) comboRed.Value = 0;
+            if (blueCounter.Expire(now)) comboBlue.Value = 0;
+            if (ultimate.Value.active && now >= ultimate.Value.beatStart + BeatSeconds)
+                AdvanceUltimate(false);
+        }
+
+        private TeamComboCounter Counter(Team team) => team == Team.Red ? redCounter : team == Team.Blue ? blueCounter : bossCounter;
+        private NetworkVariable<float> Meter(Team team) => team == Team.Red ? sparkRed : team == Team.Blue ? sparkBlue : sparkBoss;
+        private NetworkVariable<int> ComboValue(Team team) => team == Team.Red ? comboRed : team == Team.Blue ? comboBlue : comboBoss;
+
+        /// <summary>เซิร์ฟเวอร์นับเฉพาะหมัด/เตะ/อาวุธที่เข้าเป้าหุ่นฝ่ายตรงข้ามหรือบอส</summary>
+        public void ServerRegisterComboHit(IDamageable target, DamageInfo info)
+        {
+            if (!IsServer || !IsPlaying || ultimate.Value.active || target == null || info.amount <= 0f) return;
+            if (info.source != DamageSource.Punch && info.source != DamageSource.Kick && info.source != DamageSource.MeleeWeapon) return;
+            Team team = info.attackerTeam;
+            if (team == Team.None && target.GetTeam() != Team.Enemy) return;
+            if (team != Team.None && team != Team.Red && team != Team.Blue) return;
+            if (team != Team.None && target.GetTeam() != team.Opposite()) return;
+
+            TeamComboCounter counter = Counter(team);
+            float gain = counter.Register(NetworkManager.ServerTime.Time);
+            ComboValue(team).Value = counter.Current;
+            Meter(team).Value = Mathf.Min(1f, Meter(team).Value + gain);
+        }
+
+        private bool TrySenderTeam(ulong sender, out Team team)
+        {
+            team = Team.None;
+            LimbSelection selection = LimbSelection.Current;
+            if (selection != null && selection.TryGetAssignment(sender, out Robot robot, out _))
+            {
+                team = robot.GetTeam();
+                return BossModeRules.Current != null ? team == Team.None : team == Team.Red || team == Team.Blue;
+            }
+            // ฉากทดสอบบอสที่ไม่มีหน้าจองชิ้น: Host เป็นผู้กดอัลติ
+            return selection == null && BossModeRules.Current != null && sender == NetworkManager.ServerClientId;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestUltimateRpc(RpcParams rpcParams = default)
+        {
+            if (!IsServer || !IsPlaying || ultimate.Value.active ||
+                !TrySenderTeam(rpcParams.Receive.SenderClientId, out Team team) || Meter(team).Value < 1f) return;
+            Meter(team).Value = 0f;
+            ComboValue(team).Value = 0;
+            Counter(team).ClearCurrent();
+            ultimate.Value = new UltimateQteState
+            {
+                active = true, team = (byte)team, beat = 0, hits = 0,
+                beatStart = NetworkManager.ServerTime.Time + 0.35
+            };
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void SubmitUltimateBeatRpc(byte beat, RpcParams rpcParams = default)
+        {
+            UltimateQteState state = ultimate.Value;
+            if (!IsServer || !IsPlaying || !state.active || state.beat != beat ||
+                !TrySenderTeam(rpcParams.Receive.SenderClientId, out Team team) || (byte)team != state.team) return;
+            double elapsed = NetworkManager.ServerTime.Time - state.beatStart;
+            if (elapsed < 0 || elapsed > BeatSeconds) return;
+            AdvanceUltimate(elapsed >= BeatHitStart && elapsed <= BeatHitEnd);
+        }
+
+        private void AdvanceUltimate(bool hit)
+        {
+            UltimateQteState state = ultimate.Value;
+            if (!state.active) return;
+            if (hit) state.hits++;
+            state.beat++;
+            if (state.beat < UltimateBeats)
+            {
+                state.beatStart = NetworkManager.ServerTime.Time + 0.3;
+                ultimate.Value = state;
+                return;
+            }
+            ultimate.Value = default;
+            ApplyGate(phase.Value);
+            if (IsPlaying) ServerDealUltimate((Team)state.team, 0.4f + 0.6f * state.hits / UltimateBeats);
+        }
+
+        private void ServerDealUltimate(Team team, float multiplier)
+        {
+            if (team == Team.None)
+            {
+                EnemyHealth boss = BossModeRules.Current != null ? BossModeRules.Current.Boss : null;
+                if (boss == null) return;
+                float amount = Mathf.Max(240f, boss.GetMaxHp() * 0.24f) * multiplier;
+                DamageRouter.TryApply(boss, new DamageInfo(amount, boss.transform.position + Vector3.up * 3f,
+                    Vector3.up, DamageSource.PlayerUltimate, Team.None));
+                return;
+            }
+            foreach (Robot robot in Robot.All)
+            {
+                if (robot.GetTeam() != team.Opposite()) continue;
+                foreach (LimbSlot slot in LimbSlots.All)
+                {
+                    RobotLimb limb = robot.GetLimb(slot);
+                    if (limb == null || !limb.IsAttached || limb.Health == null) continue;
+                    float amount = limb.Health.MaxHp * 0.65f * multiplier;
+                    DamageRouter.TryApply(limb.Health, new DamageInfo(amount, limb.transform.position,
+                        Vector3.up, DamageSource.PlayerUltimate, team));
+                }
+            }
+        }
 
         /// <summary>[SERVER] เริ่มเล่น — เริ่มจับเวลาตอนนี้</summary>
         public void ServerBeginPlaying()
@@ -91,6 +255,10 @@ namespace Nsc.Match
             if (!IsServer || phase.Value != MatchPhase.Preparing) return;
 
             startTime = Time.time;
+            bossCounter.Reset(); redCounter.Reset(); blueCounter.Reset();
+            sparkBoss.Value = sparkRed.Value = sparkBlue.Value = 0f;
+            comboBoss.Value = comboRed.Value = comboBlue.Value = 0;
+            ultimate.Value = default;
             phase.Value = MatchPhase.Playing;
             Debug.Log("[Match] 🔔 เริ่มเล่น");
         }
@@ -100,7 +268,11 @@ namespace Nsc.Match
         {
             if (!IsServer || phase.Value != MatchPhase.Playing) return;
 
+            matchResult.bossBestCombo = bossCounter.Best;
+            matchResult.redBestCombo = redCounter.Best;
+            matchResult.blueBestCombo = blueCounter.Best;
             result.Value = matchResult;
+            ultimate.Value = default;
             phase.Value = MatchPhase.Ended;
             Debug.Log($"[Match] 🏁 จบแมตช์ — victory={matchResult.victory} team={matchResult.winningTeam} time={matchResult.time:F2}");
         }

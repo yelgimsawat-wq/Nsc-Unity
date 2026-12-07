@@ -213572,6 +213572,7 @@ MonoBehaviour:
   control: {fileID: 0}
   headFont: {fileID: 11400000, guid: fc3e60e5dae05a5418ac27e38ae70a1e, type: 2}
   bodyFont: {fileID: 11400000, guid: 5aa0d1217e5b1134188bbd20ebe0f3f8, type: 2}
+  pilotPortrait: {fileID: 0}
   accent: {r: 0.25, g: 0.9, b: 1, a: 1}
   warning: {r: 1, g: 0.72, b: 0.18, a: 1}
   danger: {r: 1, g: 0.2, b: 0.22, a: 1}
@@ -213585,6 +213586,8 @@ MonoBehaviour:
   music: {fileID: 8300000, guid: 7b7218d2b7390473fb78d572490b4184, type: 3}
   musicVolume: 0.45
   musicEndedScale: 0.35
+  endingCutscene: {fileID: 7480789362635790472}
+  victoryPanelDelay: 2.4
 --- !u!1 &1757679120
 GameObject:
   m_ObjectHideFlags: 0
@@ -269792,6 +269795,68 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1001 &7480789362635790471
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 55
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 765081700989932875, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5824847312068967750, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+      propertyPath: m_Name
+      value: VictoryCutscene
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+--- !u!320 &7480789362635790472 stripped
+PlayableDirector:
+  m_CorrespondingSourceObject: {fileID: 252451004163917730, guid: df7e1c33ec583844189325332e5fa458, type: 3}
+  m_PrefabInstance: {fileID: 7480789362635790471}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -269808,3 +269873,4 @@ SceneRoots:
   - {fileID: 1736500002}
   - {fileID: 7700000001}
   - {fileID: 2119525799}
+  - {fileID: 7480789362635790471}

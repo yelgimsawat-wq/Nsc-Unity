@@ -23,6 +23,9 @@ namespace Nsc.Match
         public float time;
         /// <summary>ความสูงสูงสุดที่ไต่ได้ (พาร์คัวร์)</summary>
         public float height;
+        public int bossBestCombo;
+        public int redBestCombo;
+        public int blueBestCombo;
     }
 
     /// <summary>ชื่อฉากที่ใช้ร่วมกัน — เดิมชื่อฉากเมนูถูกนิยาม 4 แบบใน 4 ไฟล์</summary>

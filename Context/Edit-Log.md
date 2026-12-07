@@ -4,6 +4,9 @@
 รายการเก่ากว่าย้ายไป [archive/edit-log/](archive/edit-log/) อัตโนมัติ
 
 <!-- entries: managed by tools/context/log-edit.py -->
+- 2026-12-07 14:17 +07:00 · Q-20261113-spark-ultimate · files: Assets/_Game/Scripts/Match/MatchSession.cs, Assets/_Game/Scripts/Match/TeamComboCounter.cs, Assets/_Game/Scripts/Match/BossModeRules.cs, Assets/_Game/Scripts/Combat/DamageRouter.cs, Assets/_Game/Scripts/Combat/DamageSource.cs, Assets/_Game/Scripts/Robot/LimbHealth.cs, Assets/nok/BoneLimb/UI/RobotArenaHud.cs, Context/quests/Q-20261113-spark-ultimate.md
+  - แก้: บันทึกผล Play Mode ฉากบอสและ PVP หลังทดสอบคอมโบ Spark และ QTE แล้วลบสคริปต์ทดสอบชั่วคราว
+  - ตรวจ: 2026-12-07 Host Play Mode ผ่าน: หมัด 12 ครั้งเติม Spark เต็ม, QTE พลาดยังทำดาเมจ, QTE ครบทำดาเมจเต็ม, Console 0 error; ยังไม่ทดสอบ client ที่สอง
 - 2026-12-06 22:17 +07:00 · Q-20261206-quest-board-web · files: tools/quest-board/, Context/quests/Q-20261206-quest-board-web.md, Context/quests/Q-20261113-*.md (Category), tools/quest-board/README.md, tools/quest-board/api/login.js, tools/quest-board/api/poll.js, tools/quest-board/api/callback.js (ลบ), tools/quest-board/public/app.js, tools/quest-board/public/app.css, tools/quest-board/.env.example, tools/quest-board/lib/quests.js
   - แก้: การ์ดเควสอ่านง่ายขึ้น: แก้บั๊กคำว่า false โผล่, แยกลำดับออกจากชื่อและเรียงตามลำดับ, เป้าหมายเป็นข้อความหลัก, ซ่อนข้อความ 'ถัดไป' ที่ซ้ำ, รายละเอียดเต็ม (ไฟล์/ข้อมูลประกอบ/ผลตรวจ/ลิงก์ GitHub) พับไว้
   - ตรวจ: 2026-12-06 node test.mjs ผ่าน, ดูหน้าจำลองในเครื่องด้วยข้อมูลจริง, redeploy แล้ว
@@ -31,6 +34,3 @@
 - 2026-11-06 15:10 +07:00 · Q-20261106-boss-hud-single-bar · files: Assets/nok/BoneLimb/UI/RobotArenaHud.cs, Assets/_Game/Scripts/Match/BossCoreView.cs
   - แก้: HUD โหมดบอส: ซ่อนการ์ดเลือดแขนขา 4 ใบ เหลือแถบ ROBOT ใหญ่แถบเดียว (แกนพลังงาน) + ท่อนสถานะแขนขา 4 ท่อนไม่มีตัวเลข; แถบ CORE เล็กเป็นแถบสำรองเฉพาะฉากไม่มี RobotArenaHud
   - ตรวจ: 2026-11-06 Play RobotArena (สคริปต์สั่งสถานะ) อัดจากกล้องเกม: ซ่อนการ์ด/แถบใหญ่/ท่อนสีตามสถานะ/แฟลช-เลขตอนโดน/ฮีลถูก คอมไพล์ 0 error; ยังไม่ได้ลอง PVP/คนจริง
-- 2026-11-06 13:58 +07:00 · Q-20261106-boss-core-loop · files: Assets/_Game/Scripts/Match/BossModeRules.cs, Assets/_Game/Scripts/Match/BossCoreView.cs, Assets/_Game/Scripts/Robot/LimbHealth.cs, Assets/nok/Enemy/Scripts/Attacks/KaijuSpecials.cs, Assets/nok/BoneLimb/UI/RobotArenaHud.cs
-  - แก้: โหมดบอส: แพ้เมื่อแกนพลังงานหมด, ปิดฟื้นเลือดเอง ฮีลด้วยเซลล์พลังงานที่บอสหล่น (มือแตะ = เก็บ), บอสถี่ขึ้นตามเฟส + ท่าพิเศษแรงขึ้น/หักแกน, HUD แถบ CORE
-  - ตรวจ: 2026-11-06 Play RobotArena (ทีมจำลอง): ทีมเล่นดีชนะ 72 วิ แกน 87%, ทีมไม่ทำอะไรแพ้ 49 วิ, คอมไพล์ 0 error; ยังไม่ได้เล่นคนจริง/เครื่องที่สอง
