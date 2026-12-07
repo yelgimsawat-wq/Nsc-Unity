@@ -47,6 +47,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Nsc.Pilot.PilotSuitColor
   suitColor: {r: 0.8, g: 0.05, b: 0.04, a: 1}
+  accentColor: {r: 0.964, g: 0.964, b: 0.969, a: 1}
 --- !u!114 &2161268796529666673
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -60,13 +61,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Nsc.Pilot.PilotRagdoll
   model: {fileID: 0}
-  stepLength: 0.45
-  thighSwing: 35
-  kneeBend: 55
+  stepLength: 1
+  thighSwing: 30
+  kneeBend: 45
+  armSwing: 18
   walkSpeed: 2.4
   acceleration: 6
   turnSpeed: 6
   leanAngle: 8
+  runSpeed: 5.5
+  runStepLength: 1.7
+  runSwingScale: 1.6
+  runArmScale: 2.6
+  runLean: 10
   jointSpring: 900
   jointDamper: 40
   uprightSpring: 200
