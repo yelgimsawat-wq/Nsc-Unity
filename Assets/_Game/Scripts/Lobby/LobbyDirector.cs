@@ -31,6 +31,9 @@ namespace Nsc.Lobby
         [SerializeField] private Transform colorStation;
         [Tooltip("โมเดลนักบินสำหรับตัวอย่างในหน้าเลือกสี (Pilot_NoAnim.fbx)")]
         [SerializeField] private GameObject colorPreviewModel;
+        [Tooltip("จุดร้านขายท่า (หน้าเคาน์เตอร์)")]
+        [SerializeField] private Transform shopCounter;
+        [SerializeField] private GameObject shopPrefab;
         [SerializeField] private Camera lobbyCamera;
         [SerializeField] private float cameraDistance = 7.5f;
         [SerializeField] private float cameraPivotHeight = 1.6f;
@@ -91,8 +94,6 @@ namespace Nsc.Lobby
         {
             if (IsServer && !starting && CanLaunch(out _)) StartMission(missions[SelectedMission.Value].scene);
         }
-        [Tooltip("ระยะกล้องหน้าจอทีวีตอนซูมเข้าเลือกชิ้นส่วน (ม.)")]
-        [SerializeField] private float screenZoomDistance = 4.2f;
         [SerializeField] private float zoomSpeed = 5f;
 
 
@@ -144,10 +145,31 @@ namespace Nsc.Lobby
 
         private bool PartsOpen;
 
+        // ร้านขายท่า: สร้างตอนกด E ครั้งแรก แล้วเปิด/ปิดตัวเดิม (ปุ่ม QUIT ในร้านปิดตัวเอง)
+        private GameObject shop;
+        private bool shopFocused;
+
+        private void OpenShop()
+        {
+            if (shop == null) shop = Instantiate(shopPrefab);
+            else shop.SetActive(true);
+            shopFocused = true;
+            UiFocus.Push(this);
+        }
+
         private void Start()
         {
-            if (LobbyManager.Instance == null) return;
-            var canvas = LobbyManager.Instance.GetComponent<Canvas>();
+            LobbyManager manager = LobbyManager.Instance != null
+                ? LobbyManager.Instance
+                : FindFirstObjectByType<LobbyManager>(FindObjectsInactive.Include);
+            if (manager == null)
+            {
+                Debug.LogWarning("[LobbyDirector] ไม่พบ PartSelectUI ในฉาก Lobby", this);
+                return;
+            }
+
+            if (!manager.gameObject.activeInHierarchy) manager.gameObject.SetActive(true);
+            var canvas = manager.GetComponent<Canvas>();
             if (canvas != null)
             {
                 canvas.renderMode = RenderMode.WorldSpace;
@@ -156,11 +178,16 @@ namespace Nsc.Lobby
             Transform anchor = partTerminal != null ? partTerminal.Find("ScreenUI") : null;
             if (anchor != null)
             {
-                var rt = (RectTransform)LobbyManager.Instance.transform;
+                var rt = (RectTransform)manager.transform;
                 rt.sizeDelta = new Vector2(1920f, 1080f);
                 rt.SetPositionAndRotation(anchor.position, anchor.rotation);
                 rt.localScale = anchor.localScale;
             }
+            else
+            {
+                Debug.LogWarning("[LobbyDirector] ไม่พบ ScreenUI ใต้จอทีวี", this);
+            }
+
             SetScreenClickable(false);
         }
 
@@ -209,9 +236,9 @@ namespace Nsc.Lobby
             Transform at = spawnPoints[seat % spawnPoints.Length];
             NetworkObject pilot = Instantiate(pilotPrefab, at.position, at.rotation);
             var lp = pilot.GetComponent<LobbyPilot>();
+            pilot.SpawnWithOwnership(clientId, destroyWithScene: true);
             lp.Seat.Value = seat;
             lp.ColorIndex.Value = LobbyPilot.FirstFreeColor(seat % 4);   // จองสีให้ตั้งแต่เกิด ไม่ซ้ำใคร
-            pilot.SpawnWithOwnership(clientId, destroyWithScene: true);
         }
 
         // ================================================================ ต่อเฟรม
@@ -229,6 +256,13 @@ namespace Nsc.Lobby
         private void Update()
         {
             bool pressE = Input.GetKeyDown(KeyCode.E);
+
+            if (shopFocused)
+            {
+                if (pressE || Input.GetKeyDown(KeyCode.Escape) || !Near(shopCounter) || starting) shop.SetActive(false);
+                prompt.gameObject.SetActive(false);
+                return;
+            }
 
             if (PartsOpen)
             {
@@ -268,13 +302,19 @@ namespace Nsc.Lobby
             }
 
             bool atParts = Near(partTerminal), atGlobe = Near(missionGlobe), atColor = Near(colorStation);
-            prompt.gameObject.SetActive((atParts || atGlobe || atColor) && !starting);
+            bool atShop = shopPrefab != null && Near(shopCounter);
+            prompt.gameObject.SetActive((atParts || atGlobe || atColor || atShop) && !starting);
             if (starting || UiFocus.IsCaptured) return;
 
             if (atParts)
             {
                 prompt.text = "<color=#4FD8FF>[E]</color> USE SCREEN";
                 if (pressE) SetPartsPanel(true);
+            }
+            else if (atShop)
+            {
+                prompt.text = "<color=#4FD8FF>[E]</color> MOVE SHOP";
+                if (pressE) OpenShop();
             }
             else if (atColor)
             {
@@ -295,6 +335,9 @@ namespace Nsc.Lobby
 
         private void LateUpdate()
         {
+            // คืนโฟกัสตอน LateUpdate: ESC ที่เพิ่งปิดร้านจะไม่ไปเปิดเมนูในเกมในเฟรมเดียวกัน
+            if (shopFocused && !shop.activeSelf) { shopFocused = false; UiFocus.Pop(this); }
+
             LobbyPilot me = LobbyPilot.Local;
             if (me == null || lobbyCamera == null) return;
 
@@ -319,11 +362,15 @@ namespace Nsc.Lobby
 
             // ซูมเข้าจอทีวี: เลื่อนกล้องไปหน้าจอแบบนุ่มๆ แล้วซ่อนตัวเราไม่ให้บังจอ
             zoom = Mathf.MoveTowards(zoom, PartsOpen ? 1f : 0f, zoomSpeed * Time.deltaTime);
-            Transform screen = LobbyManager.Instance != null ? LobbyManager.Instance.transform : null;
+            var screen = LobbyManager.Instance != null ? LobbyManager.Instance.transform as RectTransform : null;
             if (screen != null && zoom > 0f)
             {
                 float t = Mathf.SmoothStep(0f, 1f, zoom);
-                camPos = Vector3.Lerp(camPos, screen.position - screen.forward * screenZoomDistance, t);
+                // ระยะที่เห็นเต็มจอพอดี (เผื่อขอบ 5%) ทุกอัตราส่วนหน้าต่าง
+                Vector3 s = screen.lossyScale;
+                float fit = Mathf.Max(screen.rect.height * s.y, screen.rect.width * s.x / lobbyCamera.aspect);
+                float zoomDistance = fit * 1.05f / (2f * Mathf.Tan(lobbyCamera.fieldOfView * 0.5f * Mathf.Deg2Rad));
+                camPos = Vector3.Lerp(camPos, screen.position - screen.forward * zoomDistance, t);
                 rot = Quaternion.Slerp(rot, Quaternion.LookRotation(screen.forward, Vector3.up), t);
             }
             lobbyCamera.transform.SetPositionAndRotation(camPos, rot);

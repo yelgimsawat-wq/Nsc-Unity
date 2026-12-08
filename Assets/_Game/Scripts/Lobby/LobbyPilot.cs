@@ -131,6 +131,7 @@ namespace Nsc.Lobby
 
         private void ApplySeat(int seat)
         {
+            label.gameObject.SetActive(!IsOwner);
             Color c = Palette[PaletteIndex % Palette.Length];
             label.text = (IsOwner ? $"P{seat + 1} (YOU)" : $"P{seat + 1}")
                 + (LimbSlots.IsValid(Limb.Value) ? $"\n<size=70%>{LimbName(Limb.Value)}</size>" : "");
