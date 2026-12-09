@@ -63,9 +63,8 @@ namespace Nsc.Match
         private readonly TeamComboCounter redCounter = new TeamComboCounter();
         private readonly TeamComboCounter blueCounter = new TeamComboCounter();
         public const byte UltimateBeats = 3;
+        // QTE แค่กดปุ่ม: กดทันในเวลาของจังหวะ = เข้า ไม่มีโซนจังหวะ (ผู้ใช้ตัดสิน 2026-12-09)
         public const double BeatSeconds = 1.8;
-        public const double BeatHitStart = 0.85;
-        public const double BeatHitEnd = 1.35;
 
         private float startTime;
 
@@ -204,7 +203,7 @@ namespace Nsc.Match
                 !TrySenderTeam(rpcParams.Receive.SenderClientId, out Team team) || (byte)team != state.team) return;
             double elapsed = NetworkManager.ServerTime.Time - state.beatStart;
             if (elapsed < 0 || elapsed > BeatSeconds) return;
-            AdvanceUltimate(elapsed >= BeatHitStart && elapsed <= BeatHitEnd);
+            AdvanceUltimate(true);
         }
 
         private void AdvanceUltimate(bool hit)
@@ -288,6 +287,15 @@ namespace Nsc.Match
 
             Debug.Log($"[Match] 🔄 Host เล่นใหม่: {gameObject.scene.name}");
             network.SceneManager.LoadScene(gameObject.scene.name, LoadSceneMode.Single);
+        }
+
+        /// <summary>[SERVER] Host พาทุกคนกลับล็อบบี้ (ห้องยังอยู่) ไปใช้เงินที่ร้านแล้วเลือกด่านต่อ — ไม่มีฉาก Lobby = กลับเมนู</summary>
+        public void ServerReturnEveryoneToLobby()
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            if (network == null || !network.IsListening || !network.IsServer) return;
+            if (!Application.CanStreamedLevelBeLoaded(Nsc.Lobby.LobbyDirector.SceneName)) { ServerReturnEveryoneToMenu(); return; }
+            network.SceneManager.LoadScene(Nsc.Lobby.LobbyDirector.SceneName, LoadSceneMode.Single);
         }
 
         /// <summary>[SERVER] Host พาทุกคนกลับฉากเมนู (ห้องยังอยู่)</summary>

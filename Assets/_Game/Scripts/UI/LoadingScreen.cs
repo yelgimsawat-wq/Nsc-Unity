@@ -226,7 +226,8 @@ public class LoadingScreen : MonoBehaviour
 
     private static string DisplayName(string scene) => scene switch
     {
-        "RobotArena" => "PVP  //  ARENA",
+        "RobotArena" => "KAIJU  //  ARENA",
+        "RobotArenaPVP" => "PVP  //  ARENA",
         "-MenuNOk" => "MAIN MENU",
         _ => scene.ToUpperInvariant(),
     };

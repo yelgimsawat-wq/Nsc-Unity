@@ -111,7 +111,7 @@ namespace Nsc.BoneLimb
         private HudArc hpRing, sparkRing;
         private TMP_Text ringHpText, sparkText, sparkPrompt;
         private HudShape qteShade;
-        private RectTransform qteRect, qteCursor;
+        private RectTransform qteRect;
         private HudShape qteProgress;
         private TMP_Text qteTitle, qteHint, qteScore;
         private byte lastSubmittedBeat = byte.MaxValue;
@@ -133,7 +133,7 @@ namespace Nsc.BoneLimb
         private RectTransform resultTitleRect;
         private TMP_Text resultTitle, resultTime;
         private TMP_Text resultSub, resultWait;
-        private TMP_Text clientExitText;
+        private TMP_Text clientExitText, hostExitText;
         private HudShape resultBand;
         private GameObject hostButtons, clientButtons;
         private bool resultShown;
@@ -590,10 +590,6 @@ namespace Nsc.BoneLimb
             Shape(qteRect, "BarBack", new Vector2(50f, 84f), new Vector2(620f, 22f), new Color(1f, 1f, 1f, 0.13f));
             qteProgress = Shape(qteRect, "Progress", new Vector2(50f, 84f), new Vector2(620f, 22f), accent);
             qteProgress.slant = 0f;
-            float zoneX = 50f + 620f * (float)(MatchSession.BeatHitStart / MatchSession.BeatSeconds);
-            float zoneWidth = 620f * (float)((MatchSession.BeatHitEnd - MatchSession.BeatHitStart) / MatchSession.BeatSeconds);
-            Shape(qteRect, "HitZone", new Vector2(zoneX, 80f), new Vector2(zoneWidth, 30f), new Color(1f, 0.75f, 0.18f, 0.55f));
-            qteCursor = Shape(qteRect, "Cursor", new Vector2(48f, 73f), new Vector2(4f, 44f), Color.white).rectTransform;
             qteHint = Tmp(qteRect, "Hint", bodyFont, 25f, TextAlignmentOptions.Center,
                 new Vector2(40f, 22f), new Vector2(640f, 40f));
             qteRect.gameObject.SetActive(false);
@@ -656,11 +652,10 @@ namespace Nsc.BoneLimb
             bool mine = state.team == (byte)team;
             double elapsed = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time - state.beatStart : 0;
             float progress = Mathf.Clamp01((float)(elapsed / MatchSession.BeatSeconds));
-            qteProgress.Fill = progress;
-            qteCursor.anchoredPosition = new Vector2(48f + 620f * progress, 73f);
+            qteProgress.Fill = elapsed < 0 ? 1f : 1f - progress; // เวลาที่เหลือให้กด
             qteTitle.text = mine ? "ULTIMATE QTE" : "OPPONENT ULTIMATE";
-            qteScore.text = $"BEAT {state.beat + 1}/{MatchSession.UltimateBeats}     PERFECT {state.hits}";
-            qteHint.text = mine ? "PRESS [SPACE] IN THE GOLD ZONE" : "DEFEND AFTER THE QTE";
+            qteScore.text = $"BEAT {state.beat + 1}/{MatchSession.UltimateBeats}     HIT {state.hits}";
+            qteHint.text = mine ? "PRESS [SPACE]!" : "DEFEND AFTER THE QTE";
             if (mine && elapsed >= 0 && lastSubmittedBeat != state.beat &&
                 InputCompat.GetKeyDown(KeyCode.Space))
             {
@@ -918,6 +913,7 @@ namespace Nsc.BoneLimb
             bool spectator = pvp && team == Team.None;
             bool won = pvp ? team == r.winningTeam : r.victory;
             clientExitText.text = pvp ? "MAIN MENU" : "LEAVE";
+            hostExitText.text = pvp ? "MAIN MENU" : "HANGAR";
             string grade = null;
             int combo = 0, money = 0;
             if (pvp ? team != Team.None : BossModeRules.Current != null)
@@ -1074,15 +1070,16 @@ namespace Nsc.BoneLimb
             {
                 if (MatchSession.Current != null) MatchSession.Current.ServerRestart();
             });
-            AddButton(hostButtons.transform, "MAIN MENU", new Vector2(180f, 0f), new Color(0.75f, 0.82f, 0.88f), () =>
+            AddButton(hostButtons.transform, "HANGAR", new Vector2(180f, 0f), new Color(0.75f, 0.82f, 0.88f), () =>
             {
                 if (MatchSession.Current == null) return;
                 if (MatchSession.Current.Result.winningTeam != Team.None)
                 {
                     if (SessionService.Instance != null) _ = SessionService.Instance.LeaveAsync();
                 }
-                else MatchSession.Current.ServerReturnEveryoneToMenu();
+                else MatchSession.Current.ServerReturnEveryoneToLobby(); // ลูป: จบเกม → ล็อบบี้ (ร้าน/ลูกโลก) ไม่ใช่เมนู
             });
+            hostExitText = hostButtons.transform.GetChild(1).GetComponentInChildren<TMP_Text>();
 
             clientButtons = new GameObject("ClientButtons", typeof(RectTransform));
             clientButtons.transform.SetParent(c, false);
