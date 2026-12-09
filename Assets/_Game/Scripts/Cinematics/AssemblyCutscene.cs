@@ -494,7 +494,10 @@ namespace Nsc.Cinematics
 
         private void OnDestroy()
         {
-            if (ear) ear.enabled = true; // หูกลับไปที่กล้องเล่น (หูของกล้องคัตซีนหายไปพร้อมกล้อง)
+            // หูกลับไปที่กล้องเล่น (หูของกล้องคัตซีนหายไปพร้อมกล้อง) — ยกเว้น PlayerCam เปิดหูของตัวเองไปแล้วระหว่างคัตซีน
+            // ไม่งั้นมีหู 2 ตัว Unity เตือนทุกเฟรม (เจอตอนเทสต์ลูป 2026-12-09)
+            if (ear && !System.Array.Exists(FindObjectsByType<AudioListener>(FindObjectsSortMode.None),
+                    l => l.enabled && l != ear && !l.transform.IsChildOf(transform))) ear.enabled = true;
             RestoreSound();
             if (limbs != null)
                 foreach (IKLimb limb in limbs)
