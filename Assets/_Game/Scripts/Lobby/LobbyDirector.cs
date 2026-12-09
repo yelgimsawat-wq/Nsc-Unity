@@ -239,6 +239,11 @@ namespace Nsc.Lobby
             pilot.SpawnWithOwnership(clientId, destroyWithScene: true);
             lp.Seat.Value = seat;
             lp.ColorIndex.Value = LobbyPilot.FirstFreeColor(seat % 4);   // จองสีให้ตั้งแต่เกิด ไม่ซ้ำใคร
+
+            // กลับจากด่าน: คืนชิ้นเดิมให้เลย ไม่ต้องเดินไปเลือกใหม่ทุกรอบ (ยังเปลี่ยนที่จอได้)
+            if (LobbyChoices.TryLast(clientId, out LimbSlot last) &&
+                !LobbyPilot.All.Exists(p => p != lp && p.Limb.Value == (int)last))
+                lp.Limb.Value = (int)last;
         }
 
         // ================================================================ ต่อเฟรม
@@ -412,6 +417,7 @@ namespace Nsc.Lobby
     public static class LobbyChoices
     {
         private static readonly Dictionary<ulong, LimbSlot> chosen = new Dictionary<ulong, LimbSlot>();
+        private static readonly Dictionary<ulong, LimbSlot> last = new Dictionary<ulong, LimbSlot>(); // ชิ้นรอบที่แล้ว (Take ไม่ลบ)
         private static bool autoStart;
 
         /// <summary>[client] ตัวเองเลือกชิ้นไว้ที่จอในล็อบบี้แล้ว → ฉากเกมไม่ต้องโชว์หน้าเลือกชิ้นเดิม</summary>
@@ -420,12 +426,16 @@ namespace Nsc.Lobby
         public static void Save()
         {
             chosen.Clear();
+            last.Clear();
             autoStart = false;
             if (IsPvp()) return; // PVP มีหุ่นหลายตัว ต้องเลือกทีมในหน้าเดิม
             foreach (LobbyPilot p in LobbyPilot.All)
-                if (LimbSlots.IsValid(p.Limb.Value)) chosen[p.OwnerClientId] = (LimbSlot)p.Limb.Value;
+                if (LimbSlots.IsValid(p.Limb.Value)) chosen[p.OwnerClientId] = last[p.OwnerClientId] = (LimbSlot)p.Limb.Value;
             autoStart = chosen.Count > 0;
         }
+
+        /// <summary>[server] ชิ้นที่คนนี้เลือกไว้ตอนออกจากล็อบบี้รอบที่แล้ว</summary>
+        public static bool TryLast(ulong clientId, out LimbSlot slot) => last.TryGetValue(clientId, out slot);
 
         /// <summary>[server] ทุกคนได้ชิ้นจากล็อบบี้ครบแล้ว → เริ่มเกมเองได้ (ตอบ true ครั้งเดียว)</summary>
         public static bool ReadyToAutoStart()
