@@ -116,8 +116,16 @@ namespace Nsc.Match
                 SetRobotsSimulation(false);
 
             // ทุกเครื่อง (รวม Host) ส่งชื่อจาก Settings + ตัวตนถาวรขึ้น server
-            SubmitPlayerRpc(PlayerPrefs.GetString("PlayerName", "Player"), SessionService.LocalPlayerId);
+            StartCoroutine(SubmitPlayerWhenRobotSpawned());
             AssignmentsChanged?.Invoke();
+        }
+
+        // Host ส่งได้ก่อนหุ่นในฉาก spawn → ชิ้นจากล็อบบี้ผูกกับหุ่น id 0 แล้ว Host คุมอะไรไม่ได้/กดอัลติไม่ออก
+        // (เจอตอนเทสต์ Host+Client 2026-12-09) — รอหุ่นหลัก spawn ก่อน (ฉากโหลดพร้อมกันเลยรอแค่ไม่กี่เฟรม)
+        private System.Collections.IEnumerator SubmitPlayerWhenRobotSpawned()
+        {
+            for (int i = 0; i < 120 && PrimaryRobot != null && !PrimaryRobot.IsSpawned; i++) yield return null;
+            SubmitPlayerRpc(PlayerPrefs.GetString("PlayerName", "Player"), SessionService.LocalPlayerId);
         }
 
         public override void OnNetworkDespawn()
@@ -308,7 +316,7 @@ namespace Nsc.Match
 
             // ชิ้นที่เลือกไว้ที่จอในล็อบบี้ → จองให้เลย (ยังเปลี่ยนในหน้าเลือกชิ้นเดิมได้)
             Robot primary = PrimaryRobot;
-            if (primary != null && Nsc.Lobby.LobbyChoices.Take(sender, out LimbSlot chosen)
+            if (primary != null && primary.IsSpawned && Nsc.Lobby.LobbyChoices.Take(sender, out LimbSlot chosen)
                 && primary.GetLimb(chosen) != null && GetController(primary.NetworkObjectId, chosen) == NoClient)
             {
                 ReleaseAssignmentOf(sender);
