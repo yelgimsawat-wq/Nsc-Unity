@@ -4,6 +4,9 @@
 รายการเก่ากว่าย้ายไป [archive/edit-log/](archive/edit-log/) อัตโนมัติ
 
 <!-- entries: managed by tools/context/log-edit.py -->
+- 2026-12-22 18:29 +07:00 · Q-20261222-unity-mcp-upgrade · files: Packages/manifest.json, Packages/packages-lock.json
+  - แก้: อัป MCP for Unity 9.7.3 เป็น 10.3.0 และล็อกเป็น tag แทน #main ให้ทั้งทีมได้รุ่นเดียวกัน
+  - ตรวจ: Unity compile ไม่มี error, MCP HTTP ต่อได้, execute_code/read_console ผ่าน; ยังไม่ทดสอบ OpenBot กับ Play Mode
 - 2026-12-09 12:20 +07:00 · Q-20261113-spark-ultimate · files: Assets/_Game/Scripts/Match/MatchSession.cs, Assets/_Game/Scripts/Match/TeamComboCounter.cs, Assets/_Game/Scripts/Match/BossModeRules.cs, Assets/_Game/Scripts/Combat/DamageRouter.cs, Assets/_Game/Scripts/Combat/DamageSource.cs, Assets/_Game/Scripts/Robot/LimbHealth.cs, Assets/nok/BoneLimb/UI/RobotArenaHud.cs, Context/quests/Q-20261113-spark-ultimate.md, Assets/_Game/Scripts/Cinematics/AssemblyCutscene.cs, Assets/_Game/Scripts/UI/LoadingScreen.cs, ProjectSettings/EditorBuildSettings.asset, Assets/_Game/Scripts/Match/LimbSelection.cs, Assets/_Game/Scripts/Lobby/LobbyDirector.cs
   - แก้: LobbyChoices จำชิ้นรอบที่แล้ว (last) แล้ว SpawnPilot คืนชิ้นเดิมให้ถ้ายังว่าง — กลับจากด่านไม่ต้องเลือกใหม่
   - ตรวจ: 2026-12-09 Play Mode Host: Left Leg → ด่าน → HANGAR → ล็อบบี้ Limb=2 CanLaunch ผ่าน, 0 error
@@ -31,6 +34,3 @@
 - 2026-11-11 21:06 +07:00 · Q-20261111-arena-brightness · files: Assets/_Game/Scenes/new/RobotArena.unity, Assets/nok/scene/RobotArena/RobotArena_Volume.asset, Assets/nok/scene/RobotArena/Colosseum/Generated/Materials, Assets/nok/scene/RobotArena/Colosseum/Editor/ColosseumBuilder.cs, Assets/nok/scene/RobotArena/Colosseum/Generated/Textures/T_SandMacro.png, Assets/nok/scene/RobotArena/Colosseum/Editor/ColosseumTextures.cs, Assets/_Game/Scenes/new/RobotArena
   - แก้: ฉาก RobotArena มืด: ยกดวงอาทิตย์ 62 องศา สีเงา Toon อมฟ้าไม่ดำ ผ่อนเกรดสี+ยกโทนเงา ลดคราบดำในเท็กซ์เจอร์พื้น อบ lightmap ใหม่แยกชุดของฉากนี้
   - ตรวจ: 2026-11-11 Play จับภาพ: กล้องเล่นสว่างเฉลี่ย 0.10→0.42 มืด 86%→4%; พายุทรายอ่านได้; ยังไม่ได้ตรวจ PVP/build
-- 2026-11-11 20:10 +07:00 · Q-20261111-assembly-cutscene · files: Assets/_Game/Scripts/Cinematics/AssemblyCutscene.cs, Assets/_Game/Scripts/Match/LimbSelection.cs, Assets/_Game/Scripts/UI/LobbyManager.cs, Assets/nok/BoneLimb/RobotIKControl.cs, Assets/_Game/Scripts/Feel/ImpactFeel.cs
-  - แก้: คัตซีนประกอบร่างก่อนเฟส Playing: รอบ 2 ปรับเฟรมหุ่นให้เต็มจอ ช็อตแรกนิ่ง กล้องพุ่งเข้าข้อต่อ ท่ายืนแขนปล่อยข้างตัว เสียง+ประกายไฟ+ฝุ่นจาก ImpactFeel กล้องโคจรกลับมุมเล่น
-  - ตรวจ: 2026-11-11 Unity คอมไพล์ 0 error; Play ใน RobotArena จับภาพกล้องคัตซีน 3 รอบ; ยังไม่ได้ฟังเสียงจริง/เครื่องที่สอง
