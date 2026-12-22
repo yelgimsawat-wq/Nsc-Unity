@@ -4,9 +4,9 @@
 รายการเก่ากว่าย้ายไป [archive/edit-log/](archive/edit-log/) อัตโนมัติ
 
 <!-- entries: managed by tools/context/log-edit.py -->
-- 2026-12-22 18:29 +07:00 · Q-20261222-unity-mcp-upgrade · files: Packages/manifest.json, Packages/packages-lock.json
-  - แก้: อัป MCP for Unity 9.7.3 เป็น 10.3.0 และล็อกเป็น tag แทน #main ให้ทั้งทีมได้รุ่นเดียวกัน
-  - ตรวจ: Unity compile ไม่มี error, MCP HTTP ต่อได้, execute_code/read_console ผ่าน; ยังไม่ทดสอบ OpenBot กับ Play Mode
+- 2026-12-22 18:33 +07:00 · Q-20261222-unity-mcp-upgrade · files: Packages/manifest.json, Packages/packages-lock.json, Context/archive/quests/Q-20261222-unity-mcp-upgrade.md
+  - แก้: อัป MCP for Unity 9.7.3 เป็น 10.3.0 และล็อกเป็น tag แทน #main ให้ทั้งทีมได้รุ่นเดียวกัน; ปิดเควสตามคำสั่งผู้ใช้
+  - ตรวจ: 2026-12-22 Unity compile ไม่มี error, MCP HTTP ต่อได้, execute_code/read_console ผ่าน; ยังไม่ทดสอบ OpenBot กับ Play Mode
 - 2026-12-09 12:20 +07:00 · Q-20261113-spark-ultimate · files: Assets/_Game/Scripts/Match/MatchSession.cs, Assets/_Game/Scripts/Match/TeamComboCounter.cs, Assets/_Game/Scripts/Match/BossModeRules.cs, Assets/_Game/Scripts/Combat/DamageRouter.cs, Assets/_Game/Scripts/Combat/DamageSource.cs, Assets/_Game/Scripts/Robot/LimbHealth.cs, Assets/nok/BoneLimb/UI/RobotArenaHud.cs, Context/quests/Q-20261113-spark-ultimate.md, Assets/_Game/Scripts/Cinematics/AssemblyCutscene.cs, Assets/_Game/Scripts/UI/LoadingScreen.cs, ProjectSettings/EditorBuildSettings.asset, Assets/_Game/Scripts/Match/LimbSelection.cs, Assets/_Game/Scripts/Lobby/LobbyDirector.cs
   - แก้: LobbyChoices จำชิ้นรอบที่แล้ว (last) แล้ว SpawnPilot คืนชิ้นเดิมให้ถ้ายังว่าง — กลับจากด่านไม่ต้องเลือกใหม่
   - ตรวจ: 2026-12-09 Play Mode Host: Left Leg → ด่าน → HANGAR → ล็อบบี้ Limb=2 CanLaunch ผ่าน, 0 error
