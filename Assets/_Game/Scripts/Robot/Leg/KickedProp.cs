@@ -1,5 +1,4 @@
 using Nsc.Combat;
-using Nsc.Feel;
 using Nsc.Robots;
 using UnityEngine;
 
@@ -46,7 +45,7 @@ namespace Nsc.BoneLimb
                 knockback = Mathf.Clamp(collision.relativeVelocity.magnitude * 0.3f, 2f, 12f),
             };
             if (!DamageRouter.TryApply(hit, info)) return;
-            ImpactFeel.PlayHit(point, -info.direction, damage);
+            HitEffect.Play(point, -info.direction, damage);
             damage = 0f;
             Destroy(this);
         }

@@ -150,7 +150,7 @@ namespace Nsc.Combat
         {
             IImpactFeedback channel = GetComponentInParent<IImpactFeedback>();
             if (channel != null) channel.ServerBroadcastHit(point, surfaceNormal, damage);
-            else Nsc.Feel.ImpactFeel.PlayHit(point, surfaceNormal, damage);
+            else HitEffect.Play(point, surfaceNormal, damage);
         }
 
         private void SpawnImpactEffects(Vector3 position, Vector3 normal)

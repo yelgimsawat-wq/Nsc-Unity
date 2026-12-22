@@ -1,12 +1,12 @@
 using Nsc.BoneLimb;
-using Nsc.Feel;
+using Nsc.Robots;
 using UnityEngine;
 
 namespace Nsc.Cinematics
 {
     /// <summary>
-    /// เสียงของคัตซีนประกอบร่าง (ซ้อนบนเสียงของเกมเดิมจาก ImpactFeel)
-    /// ลมดิ่ง + พื้นสะเทือน = ไฟล์จริงใน FeelConfig | เสียงกลไก (มอเตอร์ดึงชิ้น ล็อก ลมไฮดรอลิก เครื่องติด ตูมเบสลึก) = สังเคราะห์ตอนเริ่ม
+    /// เสียงของคัตซีนประกอบร่าง (ซ้อนบนเสียงของเกมเดิมจาก HitEffect)
+    /// ลมดิ่ง + พื้นสะเทือน = ไฟล์จริงใน AssemblyCutsceneData | เสียงกลไก (มอเตอร์ดึงชิ้น ล็อก ลมไฮดรอลิก เครื่องติด ตูมเบสลึก) = สังเคราะห์ตอนเริ่ม
     /// โปรเจกต์ไม่มี AudioMixer: กันเสียงแตกด้วยการลดหูรวมระหว่างคัตซีน และอู้เพลงด้วย low-pass
     /// (ลดความดังเพลงตรงๆ ไม่ได้ — RobotArenaHud เขียน volume ของเพลงทุกเฟรม)
     /// </summary>
@@ -26,8 +26,8 @@ namespace Nsc.Cinematics
         {
             master = AudioListener.volume;
             AudioListener.volume = master * Headroom;
-            FeelConfig config = FeelConfig.Instance;
-            roar = Source(config ? config.cutsceneWind : null);
+            AssemblyCutsceneData config = AssemblyCutsceneData.Instance;
+            roar = Source(config ? config.wind : null);
             roar.loop = true;
             roar.volume = 0f;
             if (roar.clip) roar.Play();
@@ -67,7 +67,7 @@ namespace Nsc.Cinematics
                 return (saw * 0.45f + Mathf.Sin(phase * 2f) * 0.35f) * Mathf.Min(1f, t / 0.9f) * Mathf.Exp(-2.5f * Mathf.Max(0f, t - 0.9f)) * 0.6f;
             });
 
-            rumble = Source(config ? config.cutsceneRumble : null);
+            rumble = Source(config ? config.rumble : null);
             RobotArenaHud hud = FindFirstObjectByType<RobotArenaHud>();
             if (hud)
                 foreach (AudioSource s in hud.GetComponents<AudioSource>())
@@ -96,7 +96,7 @@ namespace Nsc.Cinematics
         // เสียงวืดวนไฟล์ไปเรื่อยๆ ไม่สุ่ม — สุ่มแล้วได้ไฟล์เดิมซ้ำติดกันจนหูจับได้
         private void Swing(float volume)
         {
-            FeelConfig config = FeelConfig.Instance;
+            SwingEffect config = SwingEffect.Instance;
             if (!config || config.swingClips == null || config.swingClips.Length == 0) return;
             Play(config.swingClips[swings++ % config.swingClips.Length], config.swingVolume * volume, Random.Range(config.swingPitch.x, config.swingPitch.y));
         }

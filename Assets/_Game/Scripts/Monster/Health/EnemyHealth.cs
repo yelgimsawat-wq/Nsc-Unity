@@ -47,7 +47,7 @@ namespace NscGame.Enemy
         [Tooltip("Additional knockback when HP is below threshold")]
         [SerializeField] private float weakKnockbackBonus = 0.5f;
 
-        [Tooltip("ปิด = ไม่ผลักตำแหน่งตอนโดนตี (ตัวที่ถอยด้วยท่า root motion เอง เช่น KaijuFeel) — แรงยังส่งไปให้ตัวเอียงเหมือนเดิม")]
+        [Tooltip("ปิด = ไม่ผลักตำแหน่งตอนโดนตี (ตัวที่ถอยด้วยท่า root motion เอง เช่น KaijuImpact) — แรงยังส่งไปให้ตัวเอียงเหมือนเดิม")]
         [SerializeField] private bool positionKnockback = true;
 
         [Header("Hit Reaction VFX/SFX")]

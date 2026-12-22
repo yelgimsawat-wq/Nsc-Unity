@@ -9,23 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c9e118655a6d39344abf8f2db6c9926b, type: 3}
-  m_Name: FeelConfig
-  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Feel.FeelConfig
-  shakePosition: 0.6
-  shakeRotation: 1.4
-  shakeFrequency: 22
-  shakeFalloffDistance: 45
-  footstepClips:
-  - {fileID: 8300000, guid: 2bc3f8b14be2e5844997f2e55086948f, type: 3}
-  footstepVolume: 0.9
-  footstepPitch: {x: 0.62, y: 0.74}
-  footstepShake: 0.45
-  footstepShakeDuration: 0.32
-  footstepFullSpeed: 12
-  footstepMinStrength: 0.45
-  dustPrefab: {fileID: 6813416509558619124, guid: 3b7f2c753d435d647a80f1f047a113e3, type: 3}
-  dustScale: 3
+  m_Script: {fileID: 11500000, guid: 49ac098fd2e296945baa1ec708eadbb7, type: 3}
+  m_Name: HitEffect
+  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Robots.HitEffect
   heavyHitDamage: 30
   lightHitClips:
   - {fileID: 8300000, guid: 666af707623fc1d4a9cdf39643e8877d, type: 3}
@@ -55,14 +41,3 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 4d1ca9a0cdd02f248b5ab5bd23851cfb, type: 3}
   blockHitVolume: 0.9
   blockHitPitch: {x: 1.3, y: 1.5}
-  swingClips:
-  - {fileID: 8300000, guid: a7dbf79d77b7bbe4ba3faca7aa492e23, type: 3}
-  - {fileID: 8300000, guid: c13e2cd4961251a45b454392c83723ff, type: 3}
-  - {fileID: 8300000, guid: 270f99916391378469f26ffac4d9b0a4, type: 3}
-  swingVolume: 0.8
-  swingPitch: {x: 0.5, y: 0.65}
-  cutsceneWind: {fileID: 8300000, guid: 1f20ddfb0a1eff04d968e712dd07b778, type: 3}
-  cutsceneRumble: {fileID: 8300000, guid: bbf1e1b7c7281ac40a640c0f82aa448e, type: 3}
-  audioMinDistance: 30
-  audioMaxDistance: 450
-  audioSpatialBlend: 0.65

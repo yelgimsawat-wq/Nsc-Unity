@@ -5,11 +5,11 @@ namespace Nsc.BoneLimb
 {
     /// <summary>
     /// ความหนักของหุ่น IK (ยกมาจากหุ่นฟิสิกส์ใน TestItem): ปล่อยเท้าแล้วกระทืบลง, เท้าหันตามก้าว, ตัวมีแรงเฉื่อย + ยวบตอนเท้าลง,
-    /// เสียง/ฝุ่น/จอสั่นตอนเท้าลง และหยุดภาพ/ประกายไฟตอนหมัดโดน (เอฟเฟกต์จาก Nsc.Feel — ค่าอยู่ใน FeelConfig)
+    /// เสียง/ฝุ่น/จอสั่นตอนเท้าลง และหยุดภาพ/ประกายไฟตอนหมัดโดน (FootstepEffect, HitEffect)
     /// ปิดทั้งหมดเป็นค่าเริ่มต้น = หุ่นทำงานแบบเดิมของ <see cref="RobotIKControl"/>
     /// </summary>
     [Serializable]
-    public class IKFeel
+    public class IKWeight
     {
         [Header("ขา")]
         // เลี้ยวแบบหุ่นเดิม (LegController + TorsoBalance): ก้าวไปทางไหน เท้าลงหันไปทางนั้นครึ่งหนึ่งของมุมก้าว,
@@ -35,11 +35,11 @@ namespace Nsc.BoneLimb
         public float leanPerSpeed;
         public float maxLean = 12f;
 
-        [Header("เอฟเฟกต์ (FeelConfig)")]
+        [Header("เอฟเฟกต์ (FootstepEffect, HitEffect)")]
         [Tooltip("เท้าลง: เสียง ฝุ่น จอสั่น")]
-        public bool footstepFeel;
+        [UnityEngine.Serialization.FormerlySerializedAs("footstepFeel")] public bool footstepEffect;
         [Tooltip("หมัดโดนของที่มี Rigidbody: หยุดภาพแวบหนึ่ง จอสั่น ประกายไฟ เสียง")]
-        public bool hitFeel;
+        [UnityEngine.Serialization.FormerlySerializedAs("hitFeel")] public bool hitEffect;
         [Tooltip("รัศมีรอบกำปั้นที่นับว่าโดน")]
         public float hitRadius = 1.2f;
 

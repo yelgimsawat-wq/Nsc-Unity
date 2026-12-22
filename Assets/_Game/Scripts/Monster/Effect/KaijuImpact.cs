@@ -1,5 +1,6 @@
 using System;
-using Nsc.Feel;
+using Nsc.GameCore;
+using Nsc.Robots;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -7,7 +8,7 @@ namespace NscGame.Enemy
 {
     /// <summary>
     /// ฟีลไคจู (Q-20261028-kaiju-enemy-feel) วางคู่ EnemyController/EnemyHealth บนตัวราก
-    /// - ก้าว: เท้าแตะพื้น → จอสั่น + ฝุ่น ตามค่า FeelConfig + footstepSfx ของแพนด้าเอง (ไม่ใช้เสียงเท้าหุ่นยนต์ใน FeelConfig)
+    /// - ก้าว: เท้าแตะพื้น → จอสั่น + ฝุ่น ตามค่า FootstepEffect + footstepSfx ของแพนด้าเอง (ไม่ใช้เสียงเท้าหุ่นยนต์ใน FootstepEffect)
     /// - ง้างช้า ตีเร็ว: ท่าโจมตีเล่นช้าจนถึงจังหวะปล่อย แล้วเร็วขึ้น ระหว่างง้างตัวเรืองแดง + พื้นสั่นเบาๆ
     ///   (ใช้พารามิเตอร์ Animator "AttackSpeed" ที่ state โจมตีอ่านเป็นตัวคูณความเร็ว)
     /// - ทุบพื้น: ท่าที่ tag RootMotion (Jump Attack) ตอนลงพื้น → สั่นแรง + ซูมแวบ
@@ -18,7 +19,7 @@ namespace NscGame.Enemy
     /// </summary>
     [DefaultExecutionOrder(10)] // Update ต้องหลัง EnemyController ที่เขียน "Speed" ทุกเฟรม
     [RequireComponent(typeof(Animator))]
-    public class KaijuFeel : NetworkBehaviour
+    public class KaijuImpact : NetworkBehaviour
     {
         [Serializable]
         public class Windup
@@ -47,10 +48,10 @@ namespace NscGame.Enemy
         [Tooltip("ความเร็วเท้าลงต่ำสุดที่นับเป็นก้าว (หน่วย/วิ)")]
         [SerializeField] private float minStepSpeed = 3f;
         [SerializeField] private float stepSpeedForFullShake = 15f;
-        [Tooltip("ฝุ่นตอนก้าว — ว่าง = ใช้ฝุ่นใน FeelConfig (ของหุ่น)")]
+        [Tooltip("ฝุ่นตอนก้าว — ว่าง = ใช้ฝุ่นใน FootstepEffect (ของหุ่น)")]
         [SerializeField] private GameObject footstepDust;
         [SerializeField] private float footstepDustScale = 1.5f;
-        [Tooltip("จอสั่นตอนก้าว = ค่าก้าวหุ่นใน FeelConfig คูณเท่านี้ (ตัวใหญ่ก้าวหนักกว่าหุ่น)")]
+        [Tooltip("จอสั่นตอนก้าว = ค่าก้าวหุ่นใน FootstepEffect คูณเท่านี้ (ตัวใหญ่ก้าวหนักกว่าหุ่น)")]
         [SerializeField] private float footstepShakeScale = 2f;
         [Tooltip("เสียงเท้าเหยียบ (เล่นตอนเท้าแตะพื้นพร้อมฝุ่น ดังตามแรงก้าว)")]
         [SerializeField] private AudioClip footstepSfx;
@@ -273,10 +274,10 @@ namespace NscGame.Enemy
                 footstepPitch + UnityEngine.Random.Range(-0.05f, 0.05f));
         }
 
-        // จอสั่น + ฝุ่นตามค่าใน FeelConfig ไม่เล่นเสียงของ FeelConfig (เป็นเสียงหุ่นยนต์) — เสียงเท้าแพนด้าอยู่ที่ PlayFootstepSfx
+        // จอสั่น + ฝุ่นตามค่าใน FootstepEffect ไม่เล่นเสียงของ FootstepEffect (เป็นเสียงหุ่นยนต์) — เสียงเท้าแพนด้าอยู่ที่ PlayFootstepSfx
         private void Stomp(Vector3 position, float strength)
         {
-            FeelConfig config = FeelConfig.Instance;
+            FootstepEffect config = FootstepEffect.Instance;
             if (config == null) return;
             CameraShake.Add(position, config.footstepShake * footstepShakeScale * strength, config.footstepShakeDuration);
             GameObject prefab = footstepDust ? footstepDust : config.dustPrefab;

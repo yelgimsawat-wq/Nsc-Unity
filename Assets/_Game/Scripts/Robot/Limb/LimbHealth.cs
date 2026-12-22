@@ -198,8 +198,8 @@ namespace Nsc.Robots
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Unreliable)]
         private void EnemyHitFeelClientRpc(Vector3 point, Vector3 surfaceNormal, float damage, bool blocked)
         {
-            if (blocked) Nsc.Feel.ImpactFeel.PlayBlock(point, surfaceNormal);
-            else Nsc.Feel.ImpactFeel.PlayHit(point, surfaceNormal, damage);
+            if (blocked) HitEffect.PlayBlock(point, surfaceNormal);
+            else HitEffect.Play(point, surfaceNormal, damage);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

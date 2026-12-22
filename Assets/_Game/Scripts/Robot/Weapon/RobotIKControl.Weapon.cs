@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Nsc.Combat;
-using Nsc.Feel;
 using Nsc.Match;
 using Nsc.Robots;
 using NscGame.Enemy;
@@ -639,7 +638,7 @@ namespace Nsc.BoneLimb
             {
                 swingSoundAt[i] = Time.time;
                 swingHit[i] = false;
-                ImpactFeel.PlaySwing(p, Mathf.InverseLerp(strikeMinSpeed * 6f, strikeMinSpeed * 15f, speed));
+                SwingEffect.Play(p, Mathf.InverseLerp(strikeMinSpeed * 6f, strikeMinSpeed * 15f, speed));
             }
             if (t.emitting && !swingHit[i] && Time.time - swingSoundAt[i] < 0.4f) WeaponContact(i, limb, p, speed);
         }
@@ -657,7 +656,7 @@ namespace Nsc.BoneLimb
                 swingHit[i] = true;
                 Vector3 point = Closest(c, tip);
                 Vector3 normal = tip - point;
-                ImpactFeel.PlayHit(point, normal.sqrMagnitude > 1e-6f ? normal.normalized : -transform.forward, Mathf.Lerp(15f, 45f, Mathf.InverseLerp(strikeMinSpeed * 6f, strikeMinSpeed * 15f, speed)));
+                HitEffect.Play(point, normal.sqrMagnitude > 1e-6f ? normal.normalized : -transform.forward, Mathf.Lerp(15f, 45f, Mathf.InverseLerp(strikeMinSpeed * 6f, strikeMinSpeed * 15f, speed)));
                 return;
             }
         }

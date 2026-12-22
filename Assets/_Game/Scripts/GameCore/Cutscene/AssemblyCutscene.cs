@@ -1,5 +1,6 @@
 using Nsc.BoneLimb;
-using Nsc.Feel;
+using Nsc.GameCore;
+using Nsc.Robots;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -13,7 +14,7 @@ namespace Nsc.Cinematics
     /// ไม่แตะเกมเพลย์/เน็ตเวิร์ก: ขยับแค่กระดูกที่มองเห็นหลัง IK ของ RobotIKControl ทุกเฟรม และใช้กล้องของตัวเอง — ตัวหุ่นจริงยืนอยู่ที่พื้นตลอด
     /// ท่าทั้งตัว = คลิปคีย์เฟรม Resources/RobotLanding (ปั้นใน Blender: Documents\Blender\RobotLanding.blend) เล่นทับ IK ตั้งแต่วินาทีแรก
     /// ชิ้นส่วนที่ยังไม่ติดเลื่อนออกจากข้อต่อด้วยโค้ด แบบเดียวกับกด R ต่อคืน — เวลาติด (Snap) ต้องตรงกับเฟรมที่ตัวสะบัดในคลิป
-    /// ประกายไฟ/ฝุ่น/กล้องสั่น/เสียงหลัก ใช้ของเกมเดิม (ImpactFeel) — เสียงที่ซ้อนเพิ่มอยู่ใน AssemblyCutscene.Sound.cs
+    /// ประกายไฟ/ฝุ่น/กล้องสั่น/เสียงหลัก ใช้ของเกมเดิม (HitEffect) — เสียงที่ซ้อนเพิ่มอยู่ใน AssemblyCutscene.Sound.cs
     /// shortcut: มุมกล้องยังมาจากโค้ด — เปลี่ยนเป็น Timeline เมื่อต้องให้คนตัดต่อปรับเอง
     /// </summary>
     [DefaultExecutionOrder(2000)] // LateUpdate ต้องมาหลัง IK ของ RobotIKControl
@@ -26,7 +27,7 @@ namespace Nsc.Cinematics
         private const float LandAt = 0.87f, RiseAt = 2.35f;
         private const float CutImpact = 0.55f, CutHero = 1.55f;
         // ชิ้นส่วนเข้าที่แบบเดียวกับกด R ต่อคืนในเกม (ค่าเดียวกับ IKDetach): ดึงพุ่งเร่งเข้าโคน pullTime วิ จอกระตุกตอนเริ่มดึง
-        // เสียบแล้ว = เสียงเหล็กหนัก+บูม+ประกายไฟ+หยุดภาพ+ซูม (ImpactFeel ด้วย reattachImpact) แล้วชิ้นเด้งใหญ่ขึ้นก่อนยุบเข้าที่
+        // เสียบแล้ว = เสียงเหล็กหนัก+บูม+ประกายไฟ+หยุดภาพ+ซูม (HitEffect ด้วย reattachImpact) แล้วชิ้นเด้งใหญ่ขึ้นก่อนยุบเข้าที่
         private const float PullTime = 1f, PullShake = 0.35f, ReattachImpact = 45f, SeatPunch = 0.12f, SeatTime = 0.25f;
         private const float Whip = 0.22f;      // เวลาที่กล้องพุ่งจากมุมก่อนหน้าไปถึงจุดเชื่อม
         private const float Fov = 40f;
@@ -262,7 +263,7 @@ namespace Nsc.Cinematics
                 if (Crossed(Snap[i])) // เสียบเข้าล็อก
                 {
                     Vector3 outward = Vector3.ProjectOnPlane(joint - hips.position, Vector3.up).normalized;
-                    ImpactFeel.PlayHit(joint, outward, ReattachImpact);
+                    HitEffect.Play(joint, outward, ReattachImpact);
                 }
             }
             if (Crossed(Complete)) Swing(1f);                                      // ครบร่าง ทิ้งตัวดิ่ง
@@ -274,15 +275,15 @@ namespace Nsc.Cinematics
             if (Crossed(LandStart + LandAt)) // ทั้งตัวกระแทกพื้น: ฝุ่น + ภาพหยุดแวบ + ประกายไฟตรงที่หมัดปัก
             {
                 Vector3 fist = limbs[1].tip.position;
-                ImpactFeel.PlayFootstep(Ground, 1f); // ฝุ่นขนาดปกติ — ใหญ่กว่านี้ฟุ้งขาวเต็มจอจนบังท่า
-                ImpactFeel.PlayHit(new Vector3(fist.x, Ground.y, fist.z), Vector3.up, 999f);
+                FootstepEffect.Play(Ground, 1f); // ฝุ่นขนาดปกติ — ใหญ่กว่านี้ฟุ้งขาวเต็มจอจนบังท่า
+                HitEffect.Play(new Vector3(fist.x, Ground.y, fist.z), Vector3.up, 999f);
                 CameraShake.Add(Ground, 1.5f, 1.8f); // พื้นสะเทือนต่อยาวๆ หลังกระแทก = ของหนักหลายพันตัน
                 CameraShake.KickFov(8f);
                 BurstDust();
             }
             if (Crossed(LandStart + RiseAt))   // ยันตัวลุก
             {
-                ImpactFeel.PlayFootstep(Ground, 0.5f);
+                FootstepEffect.Play(Ground, 0.5f);
                 CameraShake.Add(Ground, 0.6f, 0.6f);
             }
         }

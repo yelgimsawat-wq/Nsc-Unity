@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Nsc.Combat;
-using Nsc.Feel;
+using Nsc.GameCore;
 using Nsc.Match;
 using Nsc.Robots;
 using NscGame.Enemy;
@@ -64,7 +64,7 @@ namespace Nsc.BoneLimb
         [SerializeField] private IKCombat combat = new IKCombat();
 
         [Header("ความหนัก: ก้าว, น้ำหนักตัว, เอฟเฟกต์")]
-        [SerializeField] private IKFeel feel = new IKFeel();
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("feel")] private IKWeight weight = new IKWeight();
 
         [Header("ดาเมจหมัด (แบบ LimbStrike เดิม: ดาเมจ = ความเร็วพีคของกำปั้น × speedToDamage)")]
         [Tooltip("กำปั้นเร็วกว่านี้ (m/s) = กำลังต่อย — ช้ากว่านี้ชนอะไรก็ไม่มีดาเมจ")]
@@ -556,7 +556,7 @@ namespace Nsc.BoneLimb
             if (drop < 1f || down || getUp >= 0f) return;
             float k = Mathf.Min(drop, 120f);
             leanVel += new Vector3(-k * hitFlinch, limbs[i].Side * k * hitFlinch * 0.6f, 0f);
-            if (DrivesBody && feel.bodyFrequency > 0f)
+            if (DrivesBody && weight.bodyFrequency > 0f)
                 bodyVel -= Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized * (k * hitShove);
         }
 
@@ -877,13 +877,13 @@ namespace Nsc.BoneLimb
             // ยื้อกับไคจู: ย่อตัวต่ำ สะโพกถอยหนี ขากางยัน | โดนดึงเกินแขน = ตัวเซเข้าหา เท้าโดนลาก (ทุกเครื่องคิดจากมือไคจู)
             bool strained = HeldStrain(out Vector3 strainDir, out float strainOver, out int strainArm);
             // ทุกครั้งที่ไคจูดึงจนเกินแขน: ประกายไฟ + เสียงเหล็ก + จอสั่นที่ไหล่ (เหล็กกำลังจะขาด)
-            if (strained && strainOver > 0.12f && !tugHit) { tugHit = true; ImpactFeel.PlayHit(limbs[strainArm].root.position, -transform.TransformDirection(strainDir), heldTugImpact); }
+            if (strained && strainOver > 0.12f && !tugHit) { tugHit = true; HitEffect.Play(limbs[strainArm].root.position, -transform.TransformDirection(strainDir), heldTugImpact); }
             else if (!strained || strainOver < 0.04f) tugHit = false;
             heldBlend = Mathf.MoveTowards(heldBlend, strained ? 1f : 0f, Time.deltaTime * 4f);
             heldLurch = Vector3.Lerp(heldLurch, strained ? strainDir * (strainOver > 0f ? strainOver * heldLurchDist : -heldLurchDist * 0.35f) : Vector3.zero,
                                      1f - Mathf.Exp(-12f * Time.deltaTime));
             Vector3 heldOffset = Vector3.down * (heldCrouch * heldBlend) + heldLurch;
-            if (spine && (combat.Enabled || feel.leanPerSpeed > 0f))
+            if (spine && (combat.Enabled || weight.leanPerSpeed > 0f))
             {
                 // แขนยกการ์ดไม่นับเป็นหมัด — เดิมนับ มือการ์ดที่ยื่นไปหน้า = หมัดยื่น ลำตัวบิด/โน้มไปหน้า ไหล่ขยับ มือการ์ดยิ่งไปหน้า (วงป้อนกลับ 2026-11-04)
                 for (int i = 0; i < limbs.Length; i++) poseArms[i] = limbs[i].Grab || limbs[i].Brace ? null : arms[i];
@@ -1046,7 +1046,7 @@ namespace Nsc.BoneLimb
             IKCombat.Arm a = arms[index];
             combat.Drive(arm, a, transform, aimPoint, input.held, follow, Time.deltaTime * GrabLag(arm)); // ถือของหนัก = ทุกจังหวะของแขนช้าลง
             arm.Grip = Mathf.MoveTowards(arm.Grip, 1f, gripSpeed * Time.deltaTime);
-            if (feel.hitFeel && a.state == IKCombat.State.Punching && !a.hit) TryHit(arm, a);
+            if (weight.hitEffect && a.state == IKCombat.State.Punching && !a.hit) TryHit(arm, a);
         }
 
         // กำปั้นแตะของที่มี Rigidbody (ไม่นับตัวหุ่นเอง/พื้น) ครั้งแรกของหมัดนี้ → หยุดภาพ จอสั่น ประกายไฟ เสียง
@@ -1054,7 +1054,7 @@ namespace Nsc.BoneLimb
         private void TryHit(IKLimb arm, IKCombat.Arm a)
         {
             Vector3 fist = arm.tip.position;
-            int n = Physics.OverlapSphereNonAlloc(fist, feel.hitRadius, hitBuffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int n = Physics.OverlapSphereNonAlloc(fist, weight.hitRadius, hitBuffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 Collider c = hitBuffer[i];
@@ -1062,7 +1062,7 @@ namespace Nsc.BoneLimb
                 a.hit = true;
                 Vector3 point = Closest(c, fist);
                 Vector3 normal = fist - point;
-                ImpactFeel.PlayHit(point, normal.sqrMagnitude > 1e-6f ? normal.normalized : -transform.forward, Mathf.Lerp(10f, 40f, a.charge));
+                HitEffect.Play(point, normal.sqrMagnitude > 1e-6f ? normal.normalized : -transform.forward, Mathf.Lerp(10f, 40f, a.charge));
                 return;
             }
         }
@@ -1080,8 +1080,8 @@ namespace Nsc.BoneLimb
                 if (!up) planted[i] = p;
                 if (airborne[i] && !up)
                 {
-                    if (feel.footstepFeel) ImpactFeel.PlayFootstep(new Vector3(p.x, ground, p.z), 1f);
-                    if (DrivesBody && feel.bodyFrequency > 0f) bodyVel.y -= feel.landingDip; // ยวบได้เฉพาะตอนตัวเป็นสปริง
+                    if (weight.footstepEffect) FootstepEffect.Play(new Vector3(p.x, ground, p.z), 1f);
+                    if (DrivesBody && weight.bodyFrequency > 0f) bodyVel.y -= weight.landingDip; // ยวบได้เฉพาะตอนตัวเป็นสปริง
                     CountStride(i, leg, p);
                 }
                 airborne[i] = up;
@@ -1109,8 +1109,8 @@ namespace Nsc.BoneLimb
             if (dt <= 0f) return;
             Vector3 v = transform.InverseTransformDirection((transform.position - lastBodyPos) / dt);
             lastBodyPos = transform.position;
-            Vector3 goal = new Vector3(Mathf.Clamp(v.z * feel.leanPerSpeed, -feel.maxLean, feel.maxLean),
-                                       Mathf.Clamp(-v.x * feel.leanPerSpeed, -feel.maxLean, feel.maxLean), 0f);
+            Vector3 goal = new Vector3(Mathf.Clamp(v.z * weight.leanPerSpeed, -weight.maxLean, weight.maxLean),
+                                       Mathf.Clamp(-v.x * weight.leanPerSpeed, -weight.maxLean, weight.maxLean), 0f);
             // ถีบ: ลำตัวเอนหนีเท้าที่ยกสูง (แบบเตะสูงคาราเต้) — คิดจากเป้าเท้าที่ซิงก์ ทุกเครื่องได้ท่าเดียวกัน
             for (int i = 0; i < limbs.Length; i++)
             {
@@ -1176,7 +1176,7 @@ namespace Nsc.BoneLimb
                 leanVel += new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0f) * (heldShake * dt);
             }
             Vector3 now = lean;
-            IKFeel.Spring(ref now, ref leanVel, goal, 2f, 0.5f, dt);
+            IKWeight.Spring(ref now, ref leanVel, goal, 2f, 0.5f, dt);
             lean = now;
         }
 
@@ -1230,7 +1230,7 @@ namespace Nsc.BoneLimb
             Vector3 flat = Vector3.Lerp(liftFrom[i], stepAim[i], Mathf.SmoothStep(0f, 1f, swingT[i]));
             leg.target.position = OnGround(leg, flat) + Vector3.up * (Mathf.Sin(swingLift[i] * Mathf.PI * 0.5f) * leg.Reach * stepArcHeight);
             // ลอยอยู่: เท้าค่อยๆ หมุนกลับชี้ทิศลำตัว (หุ่นเดิม) — หันตามก้าวตอนวางลง
-            leg.target.rotation = Quaternion.Slerp(leg.target.rotation, transform.rotation * leg.RestRotation, 1f - Mathf.Exp(-feel.footTurnSpeed * dt));
+            leg.target.rotation = Quaternion.Slerp(leg.target.rotation, transform.rotation * leg.RestRotation, 1f - Mathf.Exp(-weight.footTurnSpeed * dt));
         }
 
         // ถีบ (ผู้ใช้ 2026-10-28: เตะแนวพื้นแบบเดิมดูทำอะไรใครไม่ได้ → เปลี่ยนเป็นถีบ)
@@ -1322,7 +1322,7 @@ namespace Nsc.BoneLimb
         private void Stomp(int i, Vector3 foot)
         {
             Vector3 ground = new Vector3(foot.x, GroundY(foot), foot.z);
-            ImpactFeel.PlayHit(ground, Vector3.up, 45f);
+            HitEffect.Play(ground, Vector3.up, 45f);
             if (Online && !IsServer) StompRpc(i, ground);
             else ServerStomp(i, ground);
         }
@@ -1377,7 +1377,7 @@ namespace Nsc.BoneLimb
                 Rigidbody rb = c.attachedRigidbody;
                 if (!rb || rb.isKinematic || Robot.FromCollider(c) || System.Array.IndexOf(heldBody, rb) >= 0 || !kickedProps[i].Add(rb)) continue;
                 KickedProp.Launch(rb, dir * (kickPropSpeed / (1f + rb.mass / 200f)), kickPropDamage, team, robot);
-                ImpactFeel.PlayHit(Closest(c, foot), -dir, 25f);
+                HitEffect.Play(Closest(c, foot), -dir, 25f);
                 Debug.Log($"[RobotIKControl] ถีบ {limbs[i].name} → '{rb.name}' พุ่ง {rb.linearVelocity.magnitude:F0} m/s");
             }
         }
@@ -1497,7 +1497,7 @@ namespace Nsc.BoneLimb
         // [SERVER] ตัวคูณดาเมจของชิ้น i (LimbHealth.DamageScale) — เฉพาะดาเมจจากศัตรู
         // ชิ้นนี้เป็นแขนที่ยกการ์ดอยู่ = เบาลงเหลือ blockDamageScale (ชิ้นอื่นโดนเต็ม — ผู้ใช้ 2026-11-04 เดิมยกแขนเดียวทุกชิ้นเบาลงหมด)
         // เพิ่งยกไม่เกิน parryWindow แล้วโดนตีธรรมดา = ปัดป้อง ไม่โดนเลย + ศัตรูเสียหลัก (ท่าไม้ตายปัดไม่ได้)
-        // < 1 = กันได้ → LimbHealth เล่นเสียงหมัดกระทบเหล็ก (ImpactFeel.PlayBlock) แทนเสียงโดนตีปกติ ทุกเครื่อง
+        // < 1 = กันได้ → LimbHealth เล่นเสียงหมัดกระทบเหล็ก (HitEffect.PlayBlock) แทนเสียงโดนตีปกติ ทุกเครื่อง
         private float BlockScale(int i, DamageInfo info)
         {
             if (info.source != DamageSource.EnemyMelee && info.source != DamageSource.EnemyUltimate) return 1f;
@@ -1589,7 +1589,7 @@ namespace Nsc.BoneLimb
                 DamageRouter.TryApply(target, new DamageInfo(doubleImpactDamage, info.point, info.direction, info.source, info.attackerTeam) { knockback = 14f });
                 EnemyController enemy = hit.GetComponentInParent<EnemyController>();
                 if (enemy) Stagger(enemy);
-                ImpactFeel.PlayHit(info.point, -info.direction, 60f);
+                HitEffect.Play(info.point, -info.direction, 60f);
                 Debug.Log($"[RobotIKControl] Double Impact! {limbs[j].name} + {limbs[i].name} → '{hit.name}' โบนัส {doubleImpactDamage:F0}");
                 return;
             }
@@ -1653,7 +1653,7 @@ namespace Nsc.BoneLimb
             Vector3 step = Vector3.ProjectOnPlane(to - from, Vector3.up);
             float angle = Vector3.SignedAngle(transform.forward, step, Vector3.up);
             if (step.magnitude <= leg.Reach * 0.2f || Mathf.Abs(angle) > 135f) return 0f;
-            return Mathf.Clamp(angle * 0.5f, -feel.maxTurnPerStep, feel.maxTurnPerStep);
+            return Mathf.Clamp(angle * 0.5f, -weight.maxTurnPerStep, weight.maxTurnPerStep);
         }
 
         // ================================================================ ตัวหุ่น
@@ -1712,8 +1712,8 @@ namespace Nsc.BoneLimb
                 goal.y = Mathf.Min(goal.y, leg.target.position.y + Mathf.Sqrt(reach * reach - flat * flat) - shoulderRest[i].y);
             }
             // หุ่นเดิม stepCenterMultiplier 2: ระหว่างก้าวดึงตัวแรงขึ้นสองเท่า (แรงสปริง ×2 = ความถี่ ×√2) ตัวไหลทันเท้า = ก้าวยาว
-            float frequency = feel.bodyFrequency * (stepping ? 1.414f : 1f) * (1f + strideCombo * strideBonus); // เดินติดจังหวะ = ตัวพุ่งตามเท้าแรงขึ้น
-            if (feel.bodyFrequency > 0f) IKFeel.Spring(ref bodyPos, ref bodyVel, goal, frequency, feel.bodyDamping, Time.deltaTime);
+            float frequency = weight.bodyFrequency * (stepping ? 1.414f : 1f) * (1f + strideCombo * strideBonus); // เดินติดจังหวะ = ตัวพุ่งตามเท้าแรงขึ้น
+            if (weight.bodyFrequency > 0f) IKWeight.Spring(ref bodyPos, ref bodyVel, goal, frequency, weight.bodyDamping, Time.deltaTime);
             else bodyPos = Vector3.Lerp(bodyPos, goal, 1f - Mathf.Exp(-bodyFollow * Time.deltaTime));
 
             // หุ่นเดิม (TorsoBalance heading): ตัวหันตามค่าเฉลี่ยทิศเท้าที่ปักอยู่ด้วยสปริง (ทิศเท้าซิงก์มากับเป้าเท้าทุกเครื่อง)
@@ -1732,7 +1732,7 @@ namespace Nsc.BoneLimb
             twist += FaceEnemyTwist(feetYaw);
             Vector3 x = new Vector3(yaw, 0f, 0f), v = new Vector3(yawVel, 0f, 0f);
             Vector3 face = new Vector3(yaw + Mathf.DeltaAngle(yaw, feetYaw) + twist, 0f, 0f);
-            IKFeel.Spring(ref x, ref v, face, feel.headingFrequency, feel.headingDamping, Time.deltaTime);
+            IKWeight.Spring(ref x, ref v, face, weight.headingFrequency, weight.headingDamping, Time.deltaTime);
             yawVel = v.x;
             bodyRot = Quaternion.Euler(0f, x.x, 0f);
         }
@@ -2305,9 +2305,9 @@ namespace Nsc.BoneLimb
                 ragdoll.SetFrozen(limb, false);
                 if (limb.hit) limb.hit.detectCollisions = true;
                 // เสียบเข้าล็อก: เสียงเหล็กหนัก + บูม + ประกายไฟ + หยุดภาพ + ซูม + จอสั่น, ลำตัวสะเทือน, ชิ้นเด้งแล้วยุบเข้าที่
-                ImpactFeel.PlayHit(limb.root.position, outward, detach.reattachImpact);
+                HitEffect.Play(limb.root.position, outward, detach.reattachImpact);
                 leanVel += new Vector3(8f, limb.Side * 14f, 0f);
-                if (DrivesBody && feel.bodyFrequency > 0f) bodyVel.y -= feel.landingDip;
+                if (DrivesBody && weight.bodyFrequency > 0f) bodyVel.y -= weight.landingDip;
                 seat[i] = 0f;
                 return;
             }
@@ -2316,7 +2316,7 @@ namespace Nsc.BoneLimb
             limb.Pull = false;
             CancelKick(i); // หลุดกลางท่าเตะ — ต่อกลับแล้วไม่ถีบต่อไปยังจุดเก่า
             if (arms[i] != null) combat.Release(limb, arms[i]);
-            ImpactFeel.PlayHit(limb.root.position, outward, 30f);  // ประกายไฟ + จอสั่นที่ข้อต่อ
+            HitEffect.Play(limb.root.position, outward, 30f);  // ประกายไฟ + จอสั่นที่ข้อต่อ
             // แขนหลุดกระเด็นไปหน้าตัว (ไม่ใช่ข้างตัวฝั่งเดียวกัน) — แขนอีกข้างเอื้อมข้ามลำตัวไม่ได้ (ข้อต่อไหล่) หยิบมาฟาดไม่ถึง | ขาหลุดออกข้างตามเดิม
             Vector3 fling = limb.isArm ? Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized + outward * 0.3f : outward;
             detach.Detach(i, limb, (fling + Vector3.up) * detach.flingSpeed);
@@ -2361,7 +2361,7 @@ namespace Nsc.BoneLimb
                         leg.Kick = leg.Lifted = false;
                         leg.target.position = planted[i] = OnGround(leg, leg.target.position);
                         airborne[i] = false;
-                        if (feel.footstepFeel) ImpactFeel.PlayFootstep(new Vector3(planted[i].x, GroundY(planted[i]), planted[i].z), 1f);
+                        if (weight.footstepEffect) FootstepEffect.Play(new Vector3(planted[i].x, GroundY(planted[i]), planted[i].z), 1f);
                     }
                 }
             }
@@ -2555,7 +2555,7 @@ namespace Nsc.BoneLimb
                     tucked += (chest - tucked) * 0.1f;
                     desired = Vector3.Lerp(desired, tucked, k);
                 }
-                IKFeel.Spring(ref hugHand[i], ref hugHandVel[i], desired, seg >= 0.5f && seg < 0.7f ? 3.5f : 1.5f, 0.9f, dt); // ช่วงดันกระแทกไว (3.5 Hz) นอกนั้นหนัก | หน่วงสูง: หยุดนิ่ง ไม่เด้งแบบยาง
+                IKWeight.Spring(ref hugHand[i], ref hugHandVel[i], desired, seg >= 0.5f && seg < 0.7f ? 3.5f : 1.5f, 0.9f, dt); // ช่วงดันกระแทกไว (3.5 Hz) นอกนั้นหนัก | หน่วงสูง: หยุดนิ่ง ไม่เด้งแบบยาง
             }
             if (hugFlinch >= 0f) { hugFlinch += dt; if (hugFlinch > 0.83f) hugFlinch = -1f; }
         }
@@ -2563,7 +2563,7 @@ namespace Nsc.BoneLimb
         public void HugSqueeze()
         {
             Vector3 at = Hugger ? HugAnchor() : spine ? spine.position : transform.position + Vector3.up * 8f; // ประกายตรงที่มือไคจูรัด
-            ImpactFeel.PlayHit(at, transform.forward, heldTugImpact * 1.5f);
+            HitEffect.Play(at, transform.forward, heldTugImpact * 1.5f);
             leanVel += new Vector3(35f, Random.Range(-1f, 1f) * 20f, 0f); // โดนบีบ = ตัวยุบงอเข้าหาอกไคจู แล้วสปริงกลับไปแอ่น
             hugFlinch = 0f; // แขนหุบเข้าแป๊บหนึ่ง (UpdateHugArms)
         }
@@ -2672,7 +2672,7 @@ namespace Nsc.BoneLimb
             {
                 Debug.Log($"[RobotIKControl] {(Braced ? "ปักหลักสองขา" : "ยกการ์ดสองแขน")} — กันล้มได้");
                 for (int i = 0; i < limbs.Length; i++)
-                    if (!limbs[i].isArm) ImpactFeel.PlayFootstep(new Vector3(limbs[i].target.position.x, GroundY(limbs[i].target.position), limbs[i].target.position.z), 1f, 0.6f);
+                    if (!limbs[i].isArm) FootstepEffect.Play(new Vector3(limbs[i].target.position.x, GroundY(limbs[i].target.position), limbs[i].target.position.z), 1f, 0.6f);
                 return;
             }
             Debug.Log($"[RobotIKControl] ล้ม: {reason}");
@@ -2831,7 +2831,7 @@ namespace Nsc.BoneLimb
                     getUpPlant[i] = new Vector3(s.x, GroundY(s), s.z);
                 }
                 arm.target.position = Vector3.Lerp(arm.target.parent.TransformPoint(arms[i].desired), getUpPlant[i] + Vector3.up * (arm.Lower * 0.15f), plant);
-                if (Crossed(t, lead ? GetUpLeadAt : GetUpPlantAt)) ImpactFeel.PlayFootstep(getUpPlant[i], 0.7f, 0.25f); // ฝุ่นเท้าเต็มขนาดบังทั้งตัว
+                if (Crossed(t, lead ? GetUpLeadAt : GetUpPlantAt)) FootstepEffect.Play(getUpPlant[i], 0.7f, 0.25f); // ฝุ่นเท้าเต็มขนาดบังทั้งตัว
             }
 
             if (!Attached(RearLeg) || getUpPrev >= GetUpStepEnd) return; // ก้าวเสร็จแล้ว = เท้ากลับไปตามระบบเดินปกติ
@@ -2917,8 +2917,8 @@ namespace Nsc.BoneLimb
         private bool PivotIdleFoot(IKLimb leg)
         {
             float delta = Mathf.DeltaAngle(FootYaw(leg), transform.eulerAngles.y);
-            if (feel.idleFootPivot <= 0f || leg.Lifted || Mathf.Abs(delta) < 0.5f) return false;
-            leg.target.rotation = Quaternion.Euler(0f, delta * (1f - Mathf.Exp(-feel.idleFootPivot * Time.deltaTime)), 0f) * leg.target.rotation;
+            if (weight.idleFootPivot <= 0f || leg.Lifted || Mathf.Abs(delta) < 0.5f) return false;
+            leg.target.rotation = Quaternion.Euler(0f, delta * (1f - Mathf.Exp(-weight.idleFootPivot * Time.deltaTime)), 0f) * leg.target.rotation;
             return true;
         }
 

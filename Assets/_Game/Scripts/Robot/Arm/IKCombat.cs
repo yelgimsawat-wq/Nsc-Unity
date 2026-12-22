@@ -1,5 +1,5 @@
 using System;
-using Nsc.Feel;
+using Nsc.GameCore;
 using UnityEngine;
 
 namespace Nsc.BoneLimb
@@ -230,7 +230,7 @@ namespace Nsc.BoneLimb
                 a.velocity = Vector3.zero;
                 return;
             }
-            IKFeel.Spring(ref a.world, ref a.velocity, body.TransformPoint(a.desired), handFrequency, handDamping, dt);
+            IKWeight.Spring(ref a.world, ref a.velocity, body.TransformPoint(a.desired), handFrequency, handDamping, dt);
             arm.target.position = a.world;
         }
 

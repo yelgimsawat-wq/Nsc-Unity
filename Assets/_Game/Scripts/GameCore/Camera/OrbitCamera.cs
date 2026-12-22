@@ -1,5 +1,5 @@
 using System;
-using Nsc.Feel;
+using Nsc.GameCore;
 using UnityEngine;
 
 namespace Nsc.BoneLimb
@@ -100,7 +100,7 @@ namespace Nsc.BoneLimb
             cam.transform.position = look + view * new Vector3(0f, 0f, -dist);
             cam.transform.LookAt(look);
 
-            // จอสั่นจากเท้ายักษ์/หมัด (CameraShake ของ Nsc.Feel) + ซูมเข้าแวบหนึ่งตอนหมัดหนัก
+            // จอสั่นจากเท้ายักษ์/หมัด (CameraShake) + ซูมเข้าแวบหนึ่งตอนหมัดหนัก
             CameraShake.Sample(pivot, out Vector3 positionOffset, out Vector3 rotationOffset);
             cam.transform.position += cam.transform.rotation * positionOffset;
             cam.transform.rotation *= Quaternion.Euler(rotationOffset);

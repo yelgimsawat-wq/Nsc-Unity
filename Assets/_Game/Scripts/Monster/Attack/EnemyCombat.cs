@@ -72,7 +72,7 @@ namespace NscGame.Enemy
         [Tooltip("จูนให้ตรงเฟรมที่เท้ากระแทกในอนิเมชัน Kick")]
         [SerializeField] private float kickHitDelay = 0.8f;
 
-        [Tooltip("เปิด = ต่อยธรรมดา/เตะ คิดดาเมจตอนท่าแจ้งว่าถึงจังหวะ (KaijuFeel เรียก ServerAnimationHit ตอนหมัดสุด/เท้าลงพื้น) " +
+        [Tooltip("เปิด = ต่อยธรรมดา/เตะ คิดดาเมจตอนท่าแจ้งว่าถึงจังหวะ (KaijuImpact เรียก ServerAnimationHit ตอนหมัดสุด/เท้าลงพื้น) " +
                  "แทนการรอเวลาตายตัว — ปรับความเร็วท่าแล้วจังหวะโดนยังตรง | ปิด = ใช้ hit delay ด้านบนเหมือนเดิม")]
         [SerializeField] private bool hitOnAnimationEvent = false;
         private bool animationHit;
@@ -123,7 +123,7 @@ namespace NscGame.Enemy
         [SerializeField] private GameObject punchVfxPrefab;
         [SerializeField] private GameObject barrageVfxPrefab;
         [SerializeField] private GameObject kickVfxPrefab;
-        [Tooltip("เล่น VFX ข้างบนที่มือ/เท้าตอนเริ่มท่าด้วย (ปิดได้ถ้าศัตรูเล่น VFX ตามจังหวะท่าเอง เช่น KaijuFeel) — ตอนตีโดนยังเล่นเสมอ")]
+        [Tooltip("เล่น VFX ข้างบนที่มือ/เท้าตอนเริ่มท่าด้วย (ปิดได้ถ้าศัตรูเล่น VFX ตามจังหวะท่าเอง เช่น KaijuImpact) — ตอนตีโดนยังเล่นเสมอ")]
         [SerializeField] private bool vfxOnAttackStart = true;
         [Tooltip("ขยาย VFX ตามขนาดศัตรู")]
         [SerializeField] private float vfxScale = 1f;
@@ -308,7 +308,7 @@ namespace NscGame.Enemy
 
         #region Server - Attack Routines
 
-        /// <summary>[SERVER] ท่าถึงจังหวะโดนแล้ว — เรียกจากสคริปต์ที่อ่านท่า (KaijuFeel)</summary>
+        /// <summary>[SERVER] ท่าถึงจังหวะโดนแล้ว — เรียกจากสคริปต์ที่อ่านท่า (KaijuImpact)</summary>
         public void ServerAnimationHit() => animationHit = true;
 
         private IEnumerator WaitHitMoment(float delay)

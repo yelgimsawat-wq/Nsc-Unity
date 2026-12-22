@@ -1,4 +1,4 @@
-using Nsc.Feel;
+using Nsc.GameCore;
 using Nsc.Limbs;
 using Nsc.Robots;
 using UnityEngine;

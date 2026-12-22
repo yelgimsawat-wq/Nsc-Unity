@@ -1,31 +1,52 @@
+using Nsc.GameCore;
 using UnityEngine;
 
-namespace Nsc.Feel
+namespace Nsc.Robots
 {
-    /// <summary>
-    /// เล่นเอฟเฟกต์ "ของหนัก" ในเครื่องนี้: เสียง ฝุ่น/ประกายไฟ กล้องสั่น — ไม่แตะเกมเพลย์หรือดาเมจเลย
-    /// เรียกจาก RPC ที่ server ส่งมา (LimbController) ทุกเครื่องจึงเห็นเหมือนกัน
-    /// </summary>
-    public static class ImpactFeel
+    /// <summary>ตอนโดนตีหรือกันหมัดได้: หยุดภาพ จอสั่น เสียงเหล็ก ประกายไฟ — ปรับค่าที่ Resources/HitEffect | ภาพและเสียงล้วน ไม่แตะดาเมจ</summary>
+    [CreateAssetMenu(menuName = "NSC/HitEffect", fileName = "HitEffect")]
+    public class HitEffect : SharedSettings<HitEffect>
     {
-        private static Texture2D softDot;
+        [Header("ปะทะ (หมัด เตะ ดาบ / บอสตีหุ่น)")]
+        [Tooltip("ดาเมจตั้งแต่ค่านี้ = ปะทะหนัก")]
+        public float heavyHitDamage = 30f;
+        [Tooltip("เสียงหลักตอนปะทะ — ควรเป็นเหล็กกระแทก ไม่ใช่เสียงหมัดคน (ฟังเป็นการ์ตูน)")]
+        public AudioClip[] lightHitClips;
+        public AudioClip[] heavyHitClips;
+        [Range(0f, 1f)] public float hitVolume = 1f;
+        public Vector2 hitPitch = new Vector2(0.8f, 0.95f);
+        [Tooltip("ปะทะหนักใช้ pitch ต่ำกว่า ให้เสียงทุ้มหนัก")]
+        public Vector2 heavyHitPitch = new Vector2(0.55f, 0.68f);
+        [Tooltip("เสียงทุ้มซ้อนใต้ปะทะหนัก (เช่นระเบิดลด pitch) — ว่าง = ไม่ซ้อน")]
+        public AudioClip[] heavyHitBoomClips;
+        [Range(0f, 1f)] public float heavyHitBoomVolume = 0.45f;
+        public Vector2 heavyHitBoomPitch = new Vector2(0.5f, 0.6f);
+        [Tooltip("กล้องค้างนิ่งก่อนสั่น (วินาที) — hit-stop ฝั่งกล้อง ไม่แตะ Time.timeScale")]
+        public float lightHitFreeze = 0.045f;
+        public float heavyHitFreeze = 0.085f;
+        public float lightHitShake = 0.7f;
+        public float heavyHitShake = 1.25f;
+        public float hitShakeDuration = 0.4f;
+        [Tooltip("ซูมเข้าแวบหนึ่ง (องศา FOV)")]
+        public float lightFovKick = 1.5f;
+        public float heavyFovKick = 4f;
+        public Material sparkMaterial;
+        public int lightSparkCount = 18;
+        public int heavySparkCount = 40;
+        public float sparkSpeed = 32f;
+        public float sparkSize = 0.7f;
 
-        /// <summary>เท้ายักษ์ปักพื้น — strength 0..1 ตามความเร็วตอนลง | dust = คูณขนาดฝุ่น (มือยันพื้นใช้ฝุ่นเล็กกว่าเท้า)</summary>
-        public static void PlayFootstep(Vector3 position, float strength, float dust = 1f)
-        {
-            FeelConfig config = FeelConfig.Instance;
-            if (config == null || Application.isBatchMode) return;
-
-            strength = Mathf.Clamp01(strength);
-            CameraShake.Add(position, config.footstepShake * strength, config.footstepShakeDuration);
-            PlayClip(config, config.footstepClips, position, config.footstepVolume * Mathf.Lerp(0.65f, 1f, strength), config.footstepPitch);
-            SpawnDust(config, position, strength, dust);
-        }
+        [Header("ตั้งการ์ดรับหมัด (หุ่น IK ยกแขนกัน)")]
+        [Tooltip("เสียงหมัดกระทบ — เล่นซ้อนกับเสียงเหล็กปกติ (lightHitClips) ที่ blockHitPitch")]
+        public AudioClip[] blockHitClips;
+        [Range(0f, 1f)] public float blockHitVolume = 0.9f;
+        [Tooltip("pitch ของเสียงเหล็กตอนกันได้ — สูงกว่าโดนเข้าตัว = ดังกริ๊ง ไม่ใช่ตูม")]
+        public Vector2 blockHitPitch = new Vector2(1.3f, 1.5f);
 
         /// <summary>หมัด/เตะ/ดาบเข้าเป้า หรือบอสตีโดนหุ่น — surfaceNormal ชี้ออกจากผิวที่โดน (ทางที่ประกายไฟกระเด็น)</summary>
-        public static void PlayHit(Vector3 position, Vector3 surfaceNormal, float damage)
+        public static void Play(Vector3 position, Vector3 surfaceNormal, float damage)
         {
-            FeelConfig config = FeelConfig.Instance;
+            HitEffect config = Instance;
             if (config == null || Application.isBatchMode) return;
 
             bool heavy = damage >= config.heavyHitDamage;
@@ -35,8 +56,8 @@ namespace Nsc.Feel
 
             AudioClip[] clips = heavy && config.heavyHitClips != null && config.heavyHitClips.Length > 0
                 ? config.heavyHitClips : config.lightHitClips;
-            PlayClip(config, clips, position, config.hitVolume, heavy ? config.heavyHitPitch : config.hitPitch);
-            if (heavy) PlayClip(config, config.heavyHitBoomClips, position, config.heavyHitBoomVolume, config.heavyHitBoomPitch);
+            WorldSound.Play(clips, position, config.hitVolume, heavy ? config.heavyHitPitch : config.hitPitch);
+            if (heavy) WorldSound.Play(config.heavyHitBoomClips, position, config.heavyHitBoomVolume, config.heavyHitBoomPitch);
             SpawnSparks(config, position, surfaceNormal, heavy ? config.heavySparkCount : config.lightSparkCount, heavy);
         }
 
@@ -46,73 +67,17 @@ namespace Nsc.Feel
         /// </summary>
         public static void PlayBlock(Vector3 position, Vector3 surfaceNormal)
         {
-            FeelConfig config = FeelConfig.Instance;
+            HitEffect config = Instance;
             if (config == null || Application.isBatchMode) return;
 
             CameraShake.Freeze(config.lightHitFreeze);
             CameraShake.Add(position, config.lightHitShake * 0.6f, config.hitShakeDuration * 0.6f);
-            PlayClip(config, config.blockHitClips, position, config.blockHitVolume, config.hitPitch);
-            PlayClip(config, config.lightHitClips, position, config.blockHitVolume, config.blockHitPitch);
+            WorldSound.Play(config.blockHitClips, position, config.blockHitVolume, config.hitPitch);
+            WorldSound.Play(config.lightHitClips, position, config.blockHitVolume, config.blockHitPitch);
             SpawnSparks(config, position, surfaceNormal, config.lightSparkCount, false);
         }
 
-        /// <summary>อาวุธเริ่มฟาดเร็ว — strength 0..1 ตามความเร็วปลาย</summary>
-        public static void PlaySwing(Vector3 position, float strength)
-        {
-            FeelConfig config = FeelConfig.Instance;
-            if (config == null || Application.isBatchMode) return;
-            PlayClip(config, config.swingClips, position, config.swingVolume * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(strength)), config.swingPitch);
-        }
-
-        // ================================================================
-
-        private static void PlayClip(FeelConfig config, AudioClip[] clips, Vector3 position, float volume, Vector2 pitch)
-        {
-            if (clips == null || clips.Length == 0) return;
-            AudioClip clip = clips[Random.Range(0, clips.Length)];
-            if (clip == null) return;
-
-            var go = new GameObject("FeelAudio");
-            go.transform.position = position;
-            AudioSource source = go.AddComponent<AudioSource>();
-            source.clip = clip;
-            source.volume = volume * GameAudio.GetBusVolume(AudioBus.Sfx);
-            source.pitch = Random.Range(pitch.x, pitch.y);
-            source.spatialBlend = config.audioSpatialBlend;
-            source.minDistance = config.audioMinDistance;
-            source.maxDistance = config.audioMaxDistance;
-            source.rolloffMode = AudioRolloffMode.Logarithmic;
-            source.dopplerLevel = 0f;
-            source.Play();
-            Object.Destroy(go, clip.length / Mathf.Max(0.1f, source.pitch) + 0.1f);
-        }
-
-        private static void SpawnDust(FeelConfig config, Vector3 position, float strength, float scale)
-        {
-            if (config.dustPrefab == null || scale <= 0f) return;
-
-            // สองก้อนซ้ายขวา ให้ดูเป็นฝุ่นกระจายรอบเท้า ไม่ใช่ควันจุดเดียว
-            Vector3 side = Random.insideUnitSphere; side.y = 0f;
-            side = side.sqrMagnitude > 0.001f ? side.normalized : Vector3.right;
-            for (int i = 0; i < 2; i++)
-            {
-                Vector3 at = position + side * ((i == 0 ? 2.5f : -2.5f) * scale);
-                GameObject dust = Object.Instantiate(config.dustPrefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-                dust.transform.localScale = Vector3.one * config.dustScale * scale * Mathf.Lerp(0.7f, 1f, strength);
-                float life = 0f;
-                foreach (ParticleSystem ps in dust.GetComponentsInChildren<ParticleSystem>())
-                {
-                    ParticleSystem.MainModule main = ps.main;
-                    main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                    main.loop = false;
-                    life = Mathf.Max(life, main.duration + main.startLifetime.constantMax);
-                    ps.Play();
-                }
-                Object.Destroy(dust, Mathf.Max(1f, life));
-            }
-        }
-
-        private static void SpawnSparks(FeelConfig config, Vector3 position, Vector3 normal, int count, bool heavy)
+        private static void SpawnSparks(HitEffect config, Vector3 position, Vector3 normal, int count, bool heavy)
         {
             if (count <= 0) return;
             if (normal.sqrMagnitude < 0.0001f) normal = Vector3.up;

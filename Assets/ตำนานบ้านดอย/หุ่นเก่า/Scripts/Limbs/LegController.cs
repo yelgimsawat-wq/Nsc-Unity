@@ -571,7 +571,7 @@ namespace Nsc.Limbs
             if (Time.time - lastFootstepTime < FootstepMinInterval) return;
             lastFootstepTime = Time.time;
 
-            Nsc.Feel.FeelConfig config = Nsc.Feel.FeelConfig.Instance;
+            FootstepEffect config = FootstepEffect.Instance;
             float fullSpeed = config != null ? Mathf.Max(0.1f, config.footstepFullSpeed) : 12f;
             float minStrength = config != null ? config.footstepMinStrength : 0.45f;
             float strength = Mathf.Lerp(minStrength, 1f, Mathf.Clamp01(landingSpeed / fullSpeed));

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace NscGame.Enemy
 {
     /// <summary>
-    /// ของใช้ร่วมของสคริปต์แพนด้าไคจู (KaijuFeel / KaijuSpecials) — เดิมแต่ละสคริปต์มีสำเนาของตัวเอง
+    /// ของใช้ร่วมของสคริปต์แพนด้าไคจู (KaijuImpact / KaijuSpecials) — เดิมแต่ละสคริปต์มีสำเนาของตัวเอง
     /// หาพื้น, รูปเตือนบนพื้น, เสียงเริ่มกลางไฟล์ — เป็นภาพ/เสียงล้วน ไม่แตะเกมเพลย์หรือเน็ต
     /// </summary>
     public static class KaijuUtil

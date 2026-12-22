@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdc92d674121c124ab59678966c23121, type: 3}
+  m_Name: FootstepEffect
+  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Robots.FootstepEffect
+  footstepClips:
+  - {fileID: 8300000, guid: 2bc3f8b14be2e5844997f2e55086948f, type: 3}
+  footstepVolume: 0.9
+  footstepPitch: {x: 0.62, y: 0.74}
+  footstepShake: 0.45
+  footstepShakeDuration: 0.32
+  footstepFullSpeed: 12
+  footstepMinStrength: 0.45
+  dustPrefab: {fileID: 6813416509558619124, guid: 3b7f2c753d435d647a80f1f047a113e3, type: 3}
+  dustScale: 3

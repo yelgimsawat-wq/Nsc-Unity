@@ -1,5 +1,5 @@
 using System;
-using Nsc.Feel;
+using Nsc.GameCore;
 using UnityEngine;
 
 namespace Nsc.BoneLimb
@@ -21,7 +21,7 @@ namespace Nsc.BoneLimb
         public float mass = 15f;
 
         [Header("ฟีลตอนต่อกลับ")]
-        [Tooltip("ความแรงตอนเสียบเข้าที่ (เทียบดาเมจของ ImpactFeel — ตั้งแต่ heavyHitDamage = เสียงเหล็กหนัก + บูม + หยุดภาพ + ซูม)")]
+        [Tooltip("ความแรงตอนเสียบเข้าที่ (เทียบดาเมจของ HitEffect — ตั้งแต่ heavyHitDamage = เสียงเหล็กหนัก + บูม + หยุดภาพ + ซูม)")]
         public float reattachImpact = 45f;
         [Tooltip("จอสั่นตอนเริ่มดึง (ชิ้นกระชากขึ้นจากพื้น)")]
         public float pullShake = 0.35f;

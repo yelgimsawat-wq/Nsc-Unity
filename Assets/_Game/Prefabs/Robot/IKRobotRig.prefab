@@ -372,7 +372,7 @@ MonoBehaviour:
     bodySmoothing: 16
     handFrequency: 6
     handDamping: 0.75
-  feel:
+  weight:
     maxTurnPerStep: 40
     footTurnSpeed: 8
     idleFootPivot: 2
@@ -383,8 +383,8 @@ MonoBehaviour:
     landingDip: 6
     leanPerSpeed: 2
     maxLean: 12
-    footstepFeel: 1
-    hitFeel: 1
+    footstepEffect: 1
+    hitEffect: 1
     hitRadius: 1.2
   strikeMinSpeed: 8
   strikeSpeedToDamage: 1.6

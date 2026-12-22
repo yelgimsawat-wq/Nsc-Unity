@@ -1,16 +1,27 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Nsc.Feel
+namespace Nsc.GameCore
 {
     /// <summary>
-    /// แรงสั่นของกล้องในเครื่องนี้ — ใครก็ส่งแรงกระแทกเข้ามาได้ (ก้าวเท้า หมัด บอส) PlayerCam เป็นคนอ่านไปใช้
+    /// แรงสั่นของกล้องในเครื่องนี้ — ใครก็ส่งแรงกระแทกเข้ามาได้ (ก้าวเท้า หมัด บอส) กล้องเป็นคนอ่านไปใช้ | ค่าการสั่นปรับที่ Resources/CameraShake
     /// แรงลดตามระยะจากจุดที่กล้องตาม และจางลงตามเวลา ใช้เวลาจริง (unscaled) ทั้งหมด
     /// "ค้างกล้อง" (Freeze) คือ hit-stop ฝั่งภาพ: กล้องหยุดตามเป้าแวบหนึ่ง แล้วค่อยสั่น — ไม่แตะ Time.timeScale
     /// (เกมนี้ห้ามแตะ timeScale: เคยทำให้ physics ค้าง และใน multiplayer จะหยุดฟิสิกส์ของทุกคนบน host)
     /// </summary>
-    public static class CameraShake
+    [CreateAssetMenu(menuName = "NSC/CameraShake", fileName = "CameraShake")]
+    public class CameraShake : SharedSettings<CameraShake>
     {
+        [Header("กล้องสั่น (ค่าที่ strength = 1 ที่ระยะ 0)")]
+        [Tooltip("เลื่อนกล้องสูงสุด (เมตร)")]
+        public float shakePosition = 0.6f;
+        [Tooltip("หมุนกล้องสูงสุด (องศา)")]
+        public float shakeRotation = 1.4f;
+        [Tooltip("ความถี่ของการสั่น (ครั้ง/วินาที)")]
+        public float shakeFrequency = 22f;
+        [Tooltip("ระยะที่ความแรงเหลือครึ่งหนึ่ง (เมตร) — หุ่นกว้าง ~35 ม. ต้องไกลพอให้ก้าวตัวเองยังสั่น")]
+        public float shakeFalloffDistance = 45f;
+
         private struct Impulse
         {
             public Vector3 position;
@@ -69,7 +80,7 @@ namespace Nsc.Feel
             positionOffset = Vector3.zero;
             rotationOffset = Vector3.zero;
 
-            FeelConfig config = FeelConfig.Instance;
+            CameraShake config = Instance;
             float maxPos = config != null ? config.shakePosition : 0.6f;
             float maxRot = config != null ? config.shakeRotation : 1.4f;
             float frequency = config != null ? config.shakeFrequency : 22f;

@@ -1,6 +1,6 @@
 using System.Collections;
 using Nsc.Combat;
-using Nsc.Feel;
+using Nsc.GameCore;
 using Nsc.Robots;
 using Unity.Netcode;
 using UnityEngine;
@@ -143,7 +143,7 @@ namespace NscGame.Enemy
         [Tooltip("ระยะห่างชุดหนามรอบวง (ตามเส้นรอบวง)")]
         [SerializeField] private float ringVfxSpacing = 16f;
 
-        [Header("กระโดดทับ: ท่ากระโดดทุบ (KaijuFeel ทำวงเตือน/ง้างช้า/สั่น) ขยายระยะให้ลงตรงจุดที่หุ่นยืนตอนเริ่ม")]
+        [Header("กระโดดทับ: ท่ากระโดดทุบ (KaijuImpact ทำวงเตือน/ง้างช้า/สั่น) ขยายระยะให้ลงตรงจุดที่หุ่นยืนตอนเริ่ม")]
         [SerializeField] private string leapState = "Attack_Kick";
         [Tooltip("ระยะที่ท่ากระโดดพาไปเองที่ scale 1 (วัดจาก Play) — ใช้คำนวณว่าต้องขยายกี่เท่า")]
         [SerializeField] private float leapClipDistance = 11.8f;
@@ -177,7 +177,7 @@ namespace NscGame.Enemy
         [SerializeField] private float ripRunTimeout = 4f;
         [Tooltip("มือขวาตอนจับอยู่ห่างจากตัว (ขวา, หน้า) เท่านี้ — วัดจากคลิป Panda_LimbRip ใช้หาจุดยืนให้มือถึงแขนหุ่นพอดี")]
         [SerializeField] private Vector2 ripHandOffset = new Vector2(1.4f, 3.5f);
-        [Tooltip("แรงตอนกระชากหลุด (เทียบดาเมจของ ImpactFeel — ตั้งแต่ heavyHitDamage = หนัก + หยุดภาพ + ซูม)")]
+        [Tooltip("แรงตอนกระชากหลุด (เทียบดาเมจของ HitEffect — ตั้งแต่ heavyHitDamage = หนัก + หยุดภาพ + ซูม)")]
         [SerializeField] private float ripTearImpact = 60f;
         [Tooltip("เวลาในท่าที่เท้าถีบถึงตัวหุ่น (หลังกระชาก)")]
         [SerializeField] private float ripKickTime = 3.3f;
@@ -232,7 +232,7 @@ namespace NscGame.Enemy
         private EnemyController controller;
         private EnemyHealth health;
         private KaijuRootMotion rootMotion;
-        private KaijuFeel feel;
+        private KaijuImpact impact;
         private float nextSpecial;
         private bool running, enraged;
         public bool Running => running;
@@ -247,7 +247,7 @@ namespace NscGame.Enemy
             controller = GetComponent<EnemyController>();
             health = GetComponent<EnemyHealth>();
             rootMotion = GetComponent<KaijuRootMotion>();
-            feel = GetComponent<KaijuFeel>();
+            impact = GetComponent<KaijuImpact>();
             combat = GetComponent<EnemyCombat>();
             rightHand = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.RightHand) : transform;
             leftHand = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.LeftHand) : transform;
@@ -552,7 +552,7 @@ namespace NscGame.Enemy
         private void HugEndClientRpc(bool escaped)
         {
             animator.CrossFadeInFixedTime(escaped ? hugStaggerState : "Empty", 0.15f, attackLayer, 0f);
-            if (escaped) ImpactFeel.PlayHit(rightHand.position, transform.forward, ripTearImpact);
+            if (escaped) HitEffect.Play(rightHand.position, transform.forward, ripTearImpact);
         }
 
         [ClientRpc]
@@ -566,7 +566,7 @@ namespace NscGame.Enemy
         private void HugSlamClientRpc(Vector3 at)
         {
             Vector3 ground = new Vector3(at.x, transform.position.y, at.z);
-            ImpactFeel.PlayHit(ground, Vector3.up, 90f);
+            HitEffect.Play(ground, Vector3.up, 90f);
             CameraShake.Add(ground, 2f, 1f);
             CameraShake.KickFov(10f);
         }
@@ -735,7 +735,7 @@ namespace NscGame.Enemy
         }
 
         // กระโดดทับ: ล็อกจุดลง = ที่หุ่นยืนตอนเริ่ม (ไกลสุด leapMaxDistance) ขยาย root motion ให้ไปถึง
-        // วงเตือนขึ้นที่จุดนั้นตั้งแต่เริ่มง้าง (ง้างช้าของ KaijuFeel) → ลงพื้นตาม SlamTime ของท่า = ดาเมจในรัศมี
+        // วงเตือนขึ้นที่จุดนั้นตั้งแต่เริ่มง้าง (ง้างช้าของ KaijuImpact) → ลงพื้นตาม SlamTime ของท่า = ดาเมจในรัศมี
         private IEnumerator Leap()
         {
             Transform target = controller.PlayerTarget;
@@ -763,7 +763,7 @@ namespace NscGame.Enemy
                 bool inLeap = LeapClipTime(out float clipTime);
                 if (inLeap) entered = true;
                 else if (entered) break; // ท่าจบ/โดนตัดก่อนลง
-                if (inLeap && feel != null && clipTime >= feel.SlamTime)
+                if (inLeap && impact != null && clipTime >= impact.SlamTime)
                 {
                     foreach (Robot robot in Robot.All)
                         if (Alive(robot) && Flat(BodyPos(robot) - transform.position).magnitude <= leapRadius)
@@ -878,7 +878,7 @@ namespace NscGame.Enemy
         {
             transform.rotation = Quaternion.LookRotation(dir);
             animator.speed = 1f; // เหมือน StartSpecialClientRpc — ท่าตีปกติอาจค้างความเร็วช้าไว้
-            if (feel != null) feel.SetSlamOverride(land, leapRadius);
+            if (impact != null) impact.SetSlamOverride(land, leapRadius);
             if (visual != null) StopCoroutine(visual);
             animator.CrossFadeInFixedTime(leapState, 0.15f, attackLayer, 0f);
         }
@@ -907,7 +907,7 @@ namespace NscGame.Enemy
         private IEnumerator RipVisual(Transform hand)
         {
             yield return new WaitForSeconds(ripTearTime);
-            ImpactFeel.PlayHit(hand.position, -transform.forward, ripTearImpact);
+            HitEffect.Play(hand.position, -transform.forward, ripTearImpact);
             CameraShake.Add(hand.position, 1.4f, 0.7f);
         }
 
