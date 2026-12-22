@@ -1,0 +1,16 @@
+### 2026-12-22 — Q-20261222-code-reorganize — จัดโฟลเดอร์และโค้ดใหม่ให้หาเจอง่าย
+- Status: active
+- Owner: Claude Code Opus 5.6 / session 7dac68ac-01f1-4873-8871-3b113a0a51d2
+- Goal: ให้คนที่ไม่ถนัดโค้ดเปิดมาแล้วรู้ว่าอะไรอยู่ไหน (ผู้ใช้สั่ง 2026-12-22)
+  - โฟลเดอร์ใหญ่ใน `Assets/_Game/Scripts` มี 6 อัน: Robot, Monster, Ranger, World, UI, GameCore
+  - ไม่มีชื่อคนเป็นชื่อโฟลเดอร์ (nok, Yelmee, petong, kk) ของที่ไม่ใช้แต่ไม่อยากลบไปอยู่ `Assets/ตำนานบ้านดอย`
+  - Pilot เปลี่ยนชื่อเป็น Ranger
+  - เลิกโฟลเดอร์ Feel: แรงสั่น/เสียง/ฝุ่นย้ายไปอยู่กับเจ้าของ (ก้าวเท้า = ขา, โดนตี = Combat, ฟาด = Weapon) ไม่รวมสคริปต์ ใช้ตัวเลขเดิม
+  - คัตซีนเก็บค่าใน ScriptableObject
+- Files: Assets/_Game/, Assets/nok/, Assets/Yelmee/, Assets/petong/, Assets/เก็บไว้กัน/, Assets/ตำนานบ้านดอย/, ProjectSettings/EditorBuildSettings.asset, CLAUDE.md
+- Context:
+  - ทับไฟล์กับ Q-20261113-moveset-shop และ Q-20261113-result-grade-money (chatchanok0816-stack) — ผู้ใช้สั่ง 2026-12-22 ให้ทำเลยไม่ต้องรอ
+  - ย้ายผ่าน AssetDatabase.MoveAsset GUID เดิมทุกไฟล์
+  - การแยก RobotIKControl เป็นคลาสย่อยยังไม่ทำในรอบนี้ ต้องเสนอแผนก่อน
+- Validation: ยังไม่ได้ตรวจ — เกณฑ์ผ่าน: compile ไม่มี error, GUID ครบ, เล่นเมนู → ล็อบบี้ → RobotArena ได้, ค่าฟีลเท่าเดิม
+- Next action: ย้ายโฟลเดอร์

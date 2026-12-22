@@ -26,7 +26,7 @@ namespace NscGame.Pvp
     public static class PvpUIBuilder
     {
         private const string FontPath = "Assets/_Game/Art/Fonts/Oswald/Oswald-Regular SDF.asset";
-        private const string PlayerHudPrefabPath = "Assets/_Game/Prefabs/UI/PlayerHUD.prefab";
+        private const string PlayerHudPrefabPath = "Assets/ตำนานบ้านดอย/หุ่นเก่า/Prefabs/PlayerHUD.prefab";
 
         private const string RobotSheetPath = "Assets/_Game/Art/UI/Menu/Lobby/Robot.png";
         private const string ArmSheetPath   = "Assets/_Game/Art/UI/Menu/Lobby/Arm.png";

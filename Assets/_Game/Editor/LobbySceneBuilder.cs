@@ -14,8 +14,8 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class LobbySceneBuilder
 {
-    private const string ScenePath = "Assets/_Game/Scenes/new/Lobby.unity";
-    private const string PrefabFolder = "Assets/_Game/Prefabs/Lobby";
+    private const string ScenePath = "Assets/_Game/Scenes/Lobby.unity";
+    private const string PrefabFolder = "Assets/_Game/Prefabs/World/Lobby";
     private const string PrefabPath = PrefabFolder + "/LobbyPilot.prefab";
     private const string PrefabListPath = "Assets/DefaultNetworkPrefabs.asset";
 
@@ -74,8 +74,8 @@ public static class LobbySceneBuilder
         return mat;
     }
 
-    private const string PilotBasePath = "Assets/_Game/Prefabs/Pilot/Pilot.prefab";
-    private const string ProjectorPath = "Assets/_Game/Art/Models/Lobby/Prop_MissionProjector.fbx";
+    private const string PilotBasePath = "Assets/_Game/Prefabs/Ranger/Pilot.prefab";
+    private const string ProjectorPath = "Assets/_Game/Art/World/Lobby/Prop_MissionProjector.fbx";
 
     /// <summary>LobbyPilot = prefab variant ของนักบิน (Pilot.prefab: โมเดล + PilotRagdoll + PilotSuitColor) + ของออนไลน์</summary>
     [MenuItem("Tools/NSC/Lobby/Rebuild Pilot Prefab")]
@@ -187,7 +187,7 @@ public static class LobbySceneBuilder
         so.FindProperty("partTerminal").objectReferenceValue = parts;
         so.FindProperty("colorStation").objectReferenceValue = colorSpot;
         so.FindProperty("colorPreviewModel").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Models/Pilot/Pilot_NoAnim.fbx");
+            AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Ranger/Pilot_NoAnim.fbx");
         so.FindProperty("lobbyCamera").objectReferenceValue = cam;
         so.FindProperty("screenZoomDistance").floatValue = 6.4f;
         so.FindProperty("missionRadius").floatValue = 5.6f;        // แผงกว้าง ~7 ม. ยืนรอบขอบแผงก็กด E ได้   // ถอยพอให้เห็นทีวี 10.4×5.85 ม. ทั้งจอ
@@ -207,7 +207,7 @@ public static class LobbySceneBuilder
         EditorSceneManager.SaveScene(scene, ScenePath);
     }
 
-    private const string ModelFolder = "Assets/_Game/Art/Models/Lobby/";
+    private const string ModelFolder = "Assets/_Game/Art/World/Lobby/";
     private const string RoomPath = ModelFolder + "Lobby_Room.fbx";
     private const string GlobePath = ModelFolder + "Prop_HoloGlobe.fbx";
 
@@ -516,7 +516,7 @@ public static class LobbySceneBuilder
     }
 
     // หน้าเลือกแขนขาที่ใช้จริงอยู่ในฉาก RobotArena (ไม่ใช่ SelectPart.prefab ซึ่งยังไม่ได้แต่ง)
-    private const string PartUiSourceScene = "Assets/_Game/Scenes/new/RobotArena.unity";
+    private const string PartUiSourceScene = "Assets/_Game/Scenes/RobotArena.unity";
 
     /// <summary>
     /// หน้าเลือกแขนขาเดิม (SelectPart ในฉาก RobotArena) ก๊อปมาใส่ล็อบบี้ — ตัดของเครือข่าย/กติกาทิ้ง

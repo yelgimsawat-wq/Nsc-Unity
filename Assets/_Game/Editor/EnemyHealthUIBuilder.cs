@@ -8,7 +8,7 @@ namespace NscGame.Enemy
 {
     public static class EnemyHealthUIBuilder
     {
-        private const string PrefabFolder = "Assets/_Game/Prefabs/Enemy";
+        private const string PrefabFolder = "Assets/_Game/Prefabs/Monster";
         private const string PrefabPath = PrefabFolder + "/EnemyHealthUI.prefab";
         private const string FontPath = "Assets/_Game/Art/Fonts/Oswald/Oswald-Regular SDF.asset";
 

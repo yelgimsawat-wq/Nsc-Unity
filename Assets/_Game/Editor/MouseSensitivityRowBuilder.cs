@@ -27,7 +27,7 @@ public static class MouseSensitivityRowBuilder
         if (manager == null)
         {
             EditorUtility.DisplayDialog("หา SettingsManager ไม่เจอ",
-                "เปิดฉากเมนูหลัก (-MenuNOk) ที่มีแผงตั้งค่าก่อน แล้วค่อยสั่งคำสั่งนี้อีกที", "โอเค");
+                "เปิดฉากเมนูหลัก (Menu) ที่มีแผงตั้งค่าก่อน แล้วค่อยสั่งคำสั่งนี้อีกที", "โอเค");
             return;
         }
 

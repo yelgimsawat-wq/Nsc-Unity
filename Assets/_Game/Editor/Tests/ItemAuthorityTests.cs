@@ -112,7 +112,7 @@ public class ItemAuthorityTests
         // SceneManager.LoadScene(name) เลือกฉากแรกในรายการ build ที่ชื่อตรง → ต้องเป็นเมนูของเกมจริง
         var first = EditorBuildSettings.scenes.First(scene =>
             scene.enabled && System.IO.Path.GetFileNameWithoutExtension(scene.path) == Nsc.Match.GameScenes.Menu);
-        Assert.That(first.path, Is.EqualTo("Assets/_Game/Scenes/-MenuNOk.unity"));
+        Assert.That(first.path, Is.EqualTo("Assets/_Game/Scenes/Menu.unity"));
     }
 
     private bool TryBuildShot(float seconds, out FireData shot)

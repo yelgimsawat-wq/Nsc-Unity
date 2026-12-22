@@ -11,10 +11,10 @@ using UnityEngine;
 /// </summary>
 public static class PilotSetup
 {
-    private const string Fbx = "Assets/_Game/Art/Models/Pilot/Pilot_NoAnim.fbx";
-    private const string OutlineMat = "Assets/_Game/Art/Models/Pilot/M_PilotOutline.mat";
-    private const string PrefabPath = "Assets/_Game/Prefabs/Pilot/Pilot.prefab";
-    private const string ScenePath = "Assets/_Game/Scenes/new/PilotTest.unity";
+    private const string Fbx = "Assets/_Game/Art/Ranger/Pilot_NoAnim.fbx";
+    private const string OutlineMat = "Assets/_Game/Art/Ranger/M_PilotOutline.mat";
+    private const string PrefabPath = "Assets/_Game/Prefabs/Ranger/Pilot.prefab";
+    private const string ScenePath = "Assets/_Game/Scenes/Test/RangerTest.unity";
 
     [MenuItem("Tools/NSC/Pilot/Build Test Scene")]
     public static void BuildAll()
@@ -50,7 +50,7 @@ public static class PilotSetup
 
     private static GameObject BuildPrefab()
     {
-        System.IO.Directory.CreateDirectory("Assets/_Game/Prefabs/Pilot");
+        System.IO.Directory.CreateDirectory("Assets/_Game/Prefabs/Ranger");
         var root = new GameObject("Pilot");
         var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Fbx), root.transform);
         model.GetComponent<Animator>().applyRootMotion = false;
