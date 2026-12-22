@@ -38,36 +38,33 @@ Start every session from [README.md](README.md) (read order, Quest Board). AI ru
 
 ### Code Structure
 
-**Gameplay core** (`Assets/_Game/Scripts/`) — matches `ArchitectureDiagram/uml/class-packages.drawio`:
+Six top folders in `Assets/_Game/Scripts/`. Where to find or tune things (Thai, for non-coders) and the old → new path table: [Context/Code-Map.md](Context/Code-Map.md).
+Never put a file directly in a top folder; use a subfolder. No folders named after people.
 
-`Robot/` (`Nsc.Robots`) - one robot = one `Robot` (NetworkBehaviour on the Torso) + four `RobotLimb`s
-- `Robot.cs` - team (`NetworkVariable<Team>`), limb lookup (`FromCollider`/`GetLimb`), knock-down, respawn reset
-- `RobotLimb.cs` - one per hand/foot GameObject: `LimbSlot`, links Controller/Attachment/Health
-- `TorsoBalance.cs` - balance springs, ragdoll (`isRagdoll`), jump, recovery; fall decisions live in `FallRules` (pure C#, unit-tested)
-- `LimbAttachment.cs` (detach/re-attach joint), `LimbHealth.cs` (`IDamageable`), `RobotBodyDamageRelay.cs` (torso hits → nearest limb, PVP)
+`Robot/` - the live robot (prefab `Prefabs/Robot/IKRobotRig.prefab`), namespaces `Nsc.BoneLimb` + `Nsc.Robots`
+- `Core/` - `RobotIKControl` (partial, main file ~3,100 lines; weapon part in `Weapon/`), `IKRagdoll`, `IKWeight`, `IKInput`, `Robot` (team, limb lookup, knock-down)
+- `Limb/` - `IKLimb`, `JointLimit`, `LimbNetState`, `IKDetach`, `LimbAttachment` (detach/re-attach), `LimbHealth` (`IDamageable`), `RobotLimb`, `LimbSlot`
+- `Arm/` `IKCombat` (guard + charged punch) · `Leg/` `FootstepEffect`, `KickedProp` · `Weapon/` `SlashState`, `SwingEffect` · `Combat/` `HitEffect`, `RobotBodyDamageRelay`, `LimbHitRelay`
 
-`Limbs/` (`Nsc.Limbs`) - control stack, split into server physics vs owner input
-- `LimbController.cs` - abstract spring/drive base; `ArmController.cs` + `PunchSkill`, `LegController.cs` + `KickSkill`
-- `ArmInput.cs` / `LegInput.cs` - owner-only mouse/keyboard → RPCs; `ArmGrip.cs` - grab joints; `LocalAim.cs` - shared virtual cursor
+`Monster/` (`NscGame.Enemy`) - live boss prefab `Prefabs/Monster/PandaKaiju.prefab`
+- `AI/EnemyController` (state machine: Idle → Walk → Roll → Attack → Dead), `Attack/` (`EnemyCombat`, `KaijuSpecials`, `EnemyUltimate`), `Health/` (`EnemyHealth`, `EnemyRagdoll`), `Movement/`, `Effect/` (`KaijuImpact`, motion lines)
 
-`Combat/` (`Nsc.Combat`) - `Team`, `DamageInfo`, `IDamageable`, `IStrikeSource`, `DamageRouter` (the only way damage is applied: server-only, match gate, team hostility), `LimbStrike` (speed→damage on limbs/weapons), `DestructibleBuilding`
+`Ranger/` (`Nsc.Ranger`; the drivers, formerly "Pilot") - `RangerRagdoll`, `RangerSuitColor`, `LobbyRanger` (networked lobby avatar, `Nsc.Lobby`)
 
-`Match/` (`Nsc.Match`) - `MatchSession` (phase + result), `LimbSelection` (who controls which limb, reconnect seats), `LimbControlBinder` (binds camera/input on Playing), `ModeRules` → `BossModeRules` / `ParkourModeRules` / `PvpModeRules`, `MatchResultPanel`, `SessionService` (UGS sign-in, host/join/leave, reconnect; lives for the whole app), `GameplayGate`
+`World/` - `Arena/`, `Weather/` (`Sandstorm`), `Building/`, `Checkpoint/` (`RespawnManager`, zones), `Portal/`, `Lobby/`
 
-`Respawn/` (`Nsc.Respawn`) - `RespawnManager`, `CheckpointZone`, `FallDeathZone`
+`UI/` - `Menu/` (`OnlineNetworkUI`, `InMatchMenu`, `LoadingScreen`), `Lobby/` (`LobbyManager` = part-selection UI over `LimbSelection`), `HUD/` (`RobotArenaHud`, `MatchResultPanel`), `Shop/`, `Settings/`
 
-**Menus & misc** (also under `Assets/_Game/Scripts/`)
-- `UI/` - `OnlineNetworkUI.cs` (main menu, talks to `SessionService`), `LobbyManager.cs` (part-selection UI over `LimbSelection`), `InMatchMenu.cs`, `SettingsManager.cs`, HUD widgets
-- `Net/` - `AutoStartHost.cs`, `TestNetwork.cs`, `VoiceChat.cs`, `NetworkCheck.cs`; `Utils/`
-- `Camera/PlayerCam.cs` - camera follow
-- Also `Items/`, `Cinematics/`, `Tutorial/`, `Dev/` (test props); editor tools and EditMode tests live in `Assets/_Game/Editor/` (`Tests/`)
+`GameCore/` - shared systems
+- `Match/` (`Nsc.Match`) - `MatchSession` (phase, result, Spark ultimate), `LimbSelection` (who controls which limb, reconnect seats), `LimbControlBinder`, `ModeRules` → `BossModeRules` / `ParkourModeRules` / `PvpModeRules`, `GameplayGate`
+- `Network/` - `SessionService` (UGS sign-in, host/join/leave, reconnect; lives for the whole app), `VoiceChat` · `Lobby/LobbyDirector`
+- `Damage/` (`Nsc.Combat`) - `Team`, `DamageInfo`, `IDamageable`, `DamageRouter` (the only way damage is applied: server-only, match gate, team hostility)
+- `Cutscene/` - `AssemblyCutscene` plays the values in `AssemblyCutsceneData` · `Camera/` (`PlayerCam`, `OrbitCamera`, `CameraShake`) · `Audio/` · `Input/`
+- `Common/SharedSettings<T>` - base for one-per-game tuning assets in `Resources/` named after the class (`FootstepEffect`, `HitEffect`, `SwingEffect`, `CameraShake`, `AssemblyCutsceneData`)
 
-**Enemy AI System** (`Assets/_Game/Scripts/Enemy/`)
-- `EnemyController.cs` - Main AI brain (State machine: Idle → Walk → Roll → Attack → Dead)
-- `EnemyCombat.cs` - Attack execution
-- `EnemyHealth.cs` - Health and damage system
-- `EnemyRagdoll.cs` - Death physics
-- `EnemyStateData.cs` - Shared state enums
+`Assets/ตำนานบ้านดอย/` - retired but kept: the old physics robot (`Limbs/`, `TorsoBalance`, items; prefab `RobotContainer`), test scenes, unused scripts. Still compiled: `Robot`, `RobotLimb`, `PlayerCam`, `LimbControlBinder`, `LimbSelection` reference it. Don't add features there.
+
+Editor tools and EditMode tests live in `Assets/_Game/Editor/` (`Tests/`).
 
 **Dependencies:**
 - **DOTween** (via `Assets/Plugins/Demigiant/`) - All UI animations use DOTween
@@ -155,7 +152,7 @@ Unity Editor: File → Build Settings → Select target platform → Build
 ## Coding Conventions
 
 ### Namespace Usage
-Gameplay core uses `Nsc.Robots`, `Nsc.Limbs`, `Nsc.Combat`, `Nsc.Match`, `Nsc.Respawn`; Enemy AI uses `NscGame.Enemy`, items `NscUnity.Items`, PVP UI `NscGame.Pvp`. Scripts in `UI/`, `Net/`, `Camera/`, `Utils/` are global (except `PvpTeamSelectUI` in `NscGame.Pvp`).
+Gameplay core uses `Nsc.Robots`, `Nsc.BoneLimb`, `Nsc.Combat`, `Nsc.Match`, `Nsc.Ranger`, `Nsc.GameCore`; Enemy AI uses `NscGame.Enemy`, items `NscUnity.Items`, PVP UI `NscGame.Pvp`. Scripts in `UI/` and most of `GameCore/` Audio, Input, Network are global (except `PvpTeamSelectUI` in `NscGame.Pvp`).
 
 ### Network Script Pattern
 ```csharp
@@ -230,15 +227,15 @@ private void OnDestroy()
 ## Scene Structure
 
 Game scenes are in `Assets/_Game/Scenes/` (build list: `ProjectSettings/EditorBuildSettings.asset`):
-- **-MenuNOk** - Main menu with `OnlineNetworkUI` (`_Lighting/-Menu` is an old menu kept only because `-MenuNOk` uses its baked lighting)
-- **MAPBOSS** (Boss), **MAPPAKUAR** (Parkour), **PVP** - gameplay scenes; the menu loads the intro-cutscene scenes **MAPBOSS 1** / **MAPPAKUAR 1** by name, which then load MAPBOSS / MAPPAKUAR
-- **SelectPart** prefab (`Assets/_Game/Prefabs/Match/SelectPart.prefab`) - in-scene lobby: `LobbyManager` UI + `MatchSession` + `LimbSelection` + `LimbControlBinder` on one NetworkObject (PVP has its own `PvpMatch` object)
-- Robot prefabs: `Assets/_Game/Prefabs/Robot/` (base `Base/RobotContainer.prefab`, variant `RobotContainer.prefab`)
+- **Menu** - main menu with `OnlineNetworkUI` · **Lobby** - hangar, pick limb and mission
+- **RobotArena** (boss) and **RobotArenaPVP** - gameplay scenes
+- `Scenes/Test/` - RangerTest, ShopPreview (not in the build)
+- Scene names are used in code: `GameScenes.Menu`, `LobbyDirector`, `LoadingScreen`
 
 ## Assets Organization
 
 - `Assets/_Game/` - Everything the game uses, by type: `Scripts/`, `Prefabs/`, `Scenes/`, `Art/`, `Audio/`, `Data/`, `Editor/`
-- `Assets/nok/`, `Assets/petong/`, `Assets/Yelmee/`, `Assets/เก็บไว้กัน/` - Personal sandboxes for experiments (not the live game)
+- `Assets/ตำนานบ้านดอย/` - Retired robot, test scenes and unused scripts (see Code Structure)
 - `Assets/map/`, `Assets/JMO Assets/`, `Assets/Hierarchy Designer/` - Asset Store packs (environment, VFX, editor tool), kept in place
 - `Assets/Plugins/Demigiant/` - DOTween library; `Assets/TextMesh Pro/` - TMP
 - `Assets/Settings/` - URP render pipeline assets; `Assets/Resources/` - DOTween settings

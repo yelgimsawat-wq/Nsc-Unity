@@ -12,5 +12,71 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d6c8c8729c2e714fac9e7fc4829f53c, type: 3}
   m_Name: AssemblyCutsceneData
   m_EditorClassIdentifier: Assembly-CSharp::Nsc.Cinematics.AssemblyCutsceneData
+  clip: {fileID: -504392825999567452, guid: 720c4dadf763b1349aef27e82a29cbcc, type: 3}
+  speed: 0.82
+  length: 9.1
+  snap:
+  - 1
+  - 1.8
+  - 2.6
+  - 3.2
+  cutStart:
+  - 0.7
+  - 1.5
+  - 2.3
+  - 2.95
+  pullTime: 1
+  pullShake: 0.35
+  reattachImpact: 45
+  seatPunch: 0.12
+  seatTime: 0.25
+  fallSpeed: 0.6
+  fallUntil: 3.75
+  complete: 3.5
+  landStart: 4.2
+  landAt: 0.87
+  riseAt: 2.35
+  cutImpact: 0.55
+  cutHero: 1.55
+  landShake: 2.2
+  impactShake: 1.5
+  impactShakeDuration: 1.8
+  impactFovKick: 8
+  riseShake: 0.6
+  riseShakeDuration: 0.6
+  fov: 40
+  whip: 0.22
+  cameraReturn: 7.4
+  openFrom: {x: 0.25, y: -0.65, z: 1.35}
+  openTo: {x: 0.25, y: -0.65, z: 1.15}
+  jointDirection: {x: 0.55, y: -0.4, z: 1}
+  jointFar: 1.15
+  jointNear: 0.95
+  jointTilt: 8
+  jointHitTilt: 3
+  dive: {x: 0.35, y: 1.1, z: -0.9}
+  diveLookDown: 0.5
+  landing:
+    from: {x: 0.35, y: 0.08, z: 0.9}
+    to: {x: 0.35, y: 0.08, z: 0.9}
+    lookFrom: 0
+    lookTo: 0
+  impact:
+    from: {x: 1.5, y: 0.2, z: 0.45}
+    to: {x: 1.5, y: 0.2, z: 0.45}
+    lookFrom: 0.3
+    lookTo: 0.3
+  hero:
+    from: {x: -0.3, y: 0.16, z: 1.35}
+    to: {x: -0.3, y: 0.16, z: 1.1}
+    lookFrom: 0.36
+    lookTo: 0.36
+  rise:
+    from: {x: -0.3, y: 0.16, z: 1.1}
+    to: {x: 0.4, y: 0.3, z: 1.5}
+    lookFrom: 0.36
+    lookTo: 0.55
   wind: {fileID: 8300000, guid: 1f20ddfb0a1eff04d968e712dd07b778, type: 3}
   rumble: {fileID: 8300000, guid: bbf1e1b7c7281ac40a640c0f82aa448e, type: 3}
+  headroom: 0.5
+  hush: 0.15

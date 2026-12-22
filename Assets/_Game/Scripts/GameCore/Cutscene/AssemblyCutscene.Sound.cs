@@ -12,22 +12,19 @@ namespace Nsc.Cinematics
     /// </summary>
     public partial class AssemblyCutscene
     {
-        private const float Headroom = 0.5f;   // ตอนลงพื้น เสียงหลายชั้นรวมกันสูงสุด ~1.8 เท่า (วัด 2026-11-17) — ลดหูรวมไว้ไม่ให้แตก
-        private const float Hush = 0.15f;      // เงียบสนิทก่อนกระแทก (วิคลิป) — ลมตัด เพลงอู้ แล้วตูม
         private float master = -1f;            // ความดังรวมของผู้เล่น — คืนตอนจบ
         private AudioSource rumble;            // พื้นสะเทือน/เศษหินร่วง หลังกระแทก ยาวเท่าจอสั่น
         private AudioLowPassFilter muffle;     // อู้เพลงตอนดิ่งเข้าหาพื้น
         private AudioClip whine, clunk, hiss, sub, engine;
         private int swings;
 
-        private float Impact => LandStart + LandAt;
+        private float Impact => data.landStart + data.landAt;
 
         private void BuildSound()
         {
             master = AudioListener.volume;
-            AudioListener.volume = master * Headroom;
-            AssemblyCutsceneData config = AssemblyCutsceneData.Instance;
-            roar = Source(config ? config.wind : null);
+            AudioListener.volume = master * data.headroom;
+            roar = Source(data.wind);
             roar.loop = true;
             roar.volume = 0f;
             if (roar.clip) roar.Play();
@@ -67,7 +64,7 @@ namespace Nsc.Cinematics
                 return (saw * 0.45f + Mathf.Sin(phase * 2f) * 0.35f) * Mathf.Min(1f, t / 0.9f) * Mathf.Exp(-2.5f * Mathf.Max(0f, t - 0.9f)) * 0.6f;
             });
 
-            rumble = Source(config ? config.rumble : null);
+            rumble = Source(data.rumble);
             RobotArenaHud hud = FindFirstObjectByType<RobotArenaHud>();
             if (hud)
                 foreach (AudioSource s in hud.GetComponents<AudioSource>())
@@ -115,13 +112,13 @@ namespace Nsc.Cinematics
         private void UpdateSound()
         {
             float bus = GameAudio.GetBusVolume(AudioBus.Sfx);
-            float dive = S(Complete, Impact - Hush, time);
-            roar.volume = time < Impact - Hush ? S(0f, 0.5f, time) * Mathf.Lerp(0.35f, 1f, dive) * bus : 0f;
+            float dive = S(data.complete, Impact - data.hush, time);
+            roar.volume = time < Impact - data.hush ? S(0f, 0.5f, time) * Mathf.Lerp(0.35f, 1f, dive) * bus : 0f;
             roar.pitch = Mathf.Lerp(0.85f, 1.35f, dive);
             if (muffle)
-                muffle.cutoffFrequency = time >= Impact || time < LandStart ? 22000f
-                                       : time >= Impact - Hush ? 300f
-                                       : 22000f * Mathf.Pow(1500f / 22000f, S(LandStart, Impact - Hush, time));
+                muffle.cutoffFrequency = time >= Impact || time < data.landStart ? 22000f
+                                       : time >= Impact - data.hush ? 300f
+                                       : 22000f * Mathf.Pow(1500f / 22000f, S(data.landStart, Impact - data.hush, time));
             if (rumble.isPlaying) rumble.volume = (1f - S(Impact, Impact + 1.5f, time)) * 0.4f * bus;
         }
 
@@ -131,14 +128,14 @@ namespace Nsc.Cinematics
             for (int i = 0; i < limbs.Length; i++)
             {
                 // หวีดมอเตอร์ยาว PullTime วิคลิป: pitch = Speed ให้จบตรงเสียบพอดี ต่างกันนิดๆ ทีละชิ้น
-                if (Crossed(Mathf.Max(0.01f, Snap[i] - PullTime))) Play(whine, 0.5f, Speed * (0.96f + 0.03f * i));
-                if (Crossed(Snap[i]))
+                if (Crossed(Mathf.Max(0.01f, data.snap[i] - data.pullTime))) Play(whine, 0.5f, data.speed * (0.96f + 0.03f * i));
+                if (Crossed(data.snap[i]))
                 {
                     Play(clunk, 0.5f, 1.1f - 0.08f * i);
                     Play(hiss, 0.45f, 0.95f + 0.1f * i);
                 }
             }
-            if (Crossed(Complete)) Play(engine, 0.7f);
+            if (Crossed(data.complete)) Play(engine, 0.7f);
             if (Crossed(Impact)) // ตัวที่ใหญ่สุดของเรื่อง: ตูมเบสลึกซ้อนเสียงกระแทกของเกม + พื้นสะเทือน/หินร่วงจางใน ~1.8 วิ (ยาวเท่าจอสั่น)
             {
                 Play(sub, 0.9f);
@@ -148,7 +145,7 @@ namespace Nsc.Cinematics
                     rumble.Play();
                 }
             }
-            if (Crossed(LandStart + RiseAt)) // ยันตัวลุก: ลมไฮดรอลิก + มอเตอร์สั้นๆ
+            if (Crossed(data.landStart + data.riseAt)) // ยันตัวลุก: ลมไฮดรอลิก + มอเตอร์สั้นๆ
             {
                 Play(hiss, 0.55f, 0.7f);
                 Play(whine, 0.3f, 1.7f);
@@ -158,7 +155,7 @@ namespace Nsc.Cinematics
         private void RestoreSound()
         {
             // ผู้เล่นเลื่อน Master ในเมนูระหว่างคัตซีน = ค่าใหม่ของเขา อย่าทับคืน
-            if (master >= 0f && Mathf.Approximately(AudioListener.volume, master * Headroom)) AudioListener.volume = master;
+            if (master >= 0f && Mathf.Approximately(AudioListener.volume, master * data.headroom)) AudioListener.volume = master;
             if (muffle) Destroy(muffle);
         }
     }

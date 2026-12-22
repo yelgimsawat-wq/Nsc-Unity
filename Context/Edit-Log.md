@@ -4,6 +4,9 @@
 รายการเก่ากว่าย้ายไป [archive/edit-log/](archive/edit-log/) อัตโนมัติ
 
 <!-- entries: managed by tools/context/log-edit.py -->
+- 2026-12-22 19:07 +07:00 · Q-20261222-code-reorganize · files: Assets/_Game, Assets/ตำนานบ้านดอย, CLAUDE.md, Context/Code-Map.md, Context/README.md
+  - แก้: จัดโฟลเดอร์เป็น 6 หมวด เอาชื่อคนออก, Pilot เป็น Ranger, เลิก Feel แยกไปอยู่กับเจ้าของ, คัตซีนประกอบร่างใช้ AssemblyCutsceneData; path เก่า-ใหม่อยู่ใน Context/Code-Map.md
+  - ตรวจ: 2026-12-22 compile 0 error, EditMode 101/101, เล่น Host คนเดียวครบลูปถึงบอสตีโดน 0 error; ยังไม่ตรวจ PVP, Client, build จริง
 - 2026-12-22 18:33 +07:00 · Q-20261222-unity-mcp-upgrade · files: Packages/manifest.json, Packages/packages-lock.json, Context/archive/quests/Q-20261222-unity-mcp-upgrade.md
   - แก้: อัป MCP for Unity 9.7.3 เป็น 10.3.0 และล็อกเป็น tag แทน #main ให้ทั้งทีมได้รุ่นเดียวกัน; ปิดเควสตามคำสั่งผู้ใช้
   - ตรวจ: 2026-12-22 Unity compile ไม่มี error, MCP HTTP ต่อได้, execute_code/read_console ผ่าน; ยังไม่ทดสอบ OpenBot กับ Play Mode
@@ -31,6 +34,3 @@
 - 2026-11-17 13:53 +07:00 · Q-20261116-pilot-ragdoll · files: Assets/_Game/Art/Models/Pilot/Pilot.fbx, Assets/_Game/Scripts/Pilot/PilotRagdoll.cs, Assets/_Game/Scripts/Pilot/PilotSuitColor.cs, Assets/_Game/Scripts/Pilot/PilotFollowCamera.cs, Assets/_Game/Editor/PilotSetup.cs, Assets/_Game/Prefabs/Pilot/Pilot.prefab, Assets/_Game/Scenes/new/PilotTest.unity, Assets/_Game/Art/Models/Pilot/Pilot_NoAnim.fbx, Assets/_Game/Art/Models/Pilot/M_PilotOutline.mat, Assets/_Game/Scripts/Pilot/BlackHolePortal.cs
   - แก้: นักบินเอนหลัง แขนห้อยแกว่ง ลบระบบล้ม เท้าแตะพื้น; กล้องเอียงจากหลัง ~60°; หลุมดำ BlackHolePortal โผล่ใต้เท้า (Enter) นักบินก้มมอง ย่อเข่า โดดลอยค้าง ดิ่งลงหลุม หลุมปิด+จอดับ แล้วโหลดด่านบอส RobotArena (ออฟไลน์) มีกล้องมุมต่ำ ฝุ่น แสงม่วง เสียงสังเคราะห์
   - ตรวจ: 2026-11-17 คอมไพล์ 0 error; play ผ่าน MCP สคริปต์เรียก Warp(): ท่าครบทั้งมุมข้างและกล้องเกม ฉากเปลี่ยนเป็น RobotArena; ยังไม่ได้กด Enter จริง ยังไม่ได้ฟังเสียง
-- 2026-11-11 21:06 +07:00 · Q-20261111-arena-brightness · files: Assets/_Game/Scenes/new/RobotArena.unity, Assets/nok/scene/RobotArena/RobotArena_Volume.asset, Assets/nok/scene/RobotArena/Colosseum/Generated/Materials, Assets/nok/scene/RobotArena/Colosseum/Editor/ColosseumBuilder.cs, Assets/nok/scene/RobotArena/Colosseum/Generated/Textures/T_SandMacro.png, Assets/nok/scene/RobotArena/Colosseum/Editor/ColosseumTextures.cs, Assets/_Game/Scenes/new/RobotArena
-  - แก้: ฉาก RobotArena มืด: ยกดวงอาทิตย์ 62 องศา สีเงา Toon อมฟ้าไม่ดำ ผ่อนเกรดสี+ยกโทนเงา ลดคราบดำในเท็กซ์เจอร์พื้น อบ lightmap ใหม่แยกชุดของฉากนี้
-  - ตรวจ: 2026-11-11 Play จับภาพ: กล้องเล่นสว่างเฉลี่ย 0.10→0.42 มืด 86%→4%; พายุทรายอ่านได้; ยังไม่ได้ตรวจ PVP/build

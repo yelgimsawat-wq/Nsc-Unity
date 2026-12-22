@@ -14,10 +14,11 @@
 | งานปิดแล้ว, Log เก่า, snapshot | [archive/](archive/) | เมื่อค้นประวัติเท่านั้น |
 | ทิศทางเกม: ฟีล Pacific Rim, ไอเดียความสนุก, ทางไปขาย (แยกตัดสินใจแล้ว/ยังเป็นไอเดีย) | [Game-Design.md](Game-Design.md) | งานที่เพิ่มหรือเปลี่ยน gameplay, ฉาก, บอส, UI |
 | ไอเดียจากสมุด 2026-11-13: ท่าร่วม, Spark, ร้าน waifu, ล็อบบี้ + ภาพสเก็ตช์ | [Design.md](Design.md) | งานเควส Q-20261113-* |
+| แผนที่โค้ด: อยากแก้อะไรเปิดไฟล์ไหน, path เก่า → ใหม่ | [Code-Map.md](Code-Map.md) | ก่อนหาไฟล์หรือสร้างไฟล์ใหม่ |
 | ภาพรวมโปรเจกต์, สถาปัตยกรรมโค้ด, conventions, คำสั่ง dev, pitfalls, MCP | [../CLAUDE.md](../CLAUDE.md) | ก่อนแก้โค้ดหรือ scene |
-| class diagram ปัจจุบัน (โค้ดใน `Assets/_Game/Scripts` ยึดตามนี้) | [../ArchitectureDiagram/uml/class-packages.drawio](../ArchitectureDiagram/uml/class-packages.drawio) | งานที่กระทบโครงสร้าง class |
-| ระบบ PVP | [../Assets/nok/PVP/README_PVP.md](../Assets/nok/PVP/README_PVP.md) | งาน PVP |
-| Settings UI | [../Assets/_Game/Scripts/UI/SettingsManager_README.md](../Assets/_Game/Scripts/UI/SettingsManager_README.md) | งานหน้า Settings |
+| class diagram ก่อนจัดโฟลเดอร์ใหม่ 2026-12-22 (ที่อยู่ไฟล์ให้ดู Code-Map) | [../ArchitectureDiagram/uml/class-packages.drawio](../ArchitectureDiagram/uml/class-packages.drawio) | งานที่กระทบโครงสร้าง class |
+| ระบบ PVP | [../Assets/_Game/Scripts/GameCore/Match/README_PVP.md](../Assets/_Game/Scripts/GameCore/Match/README_PVP.md) | งาน PVP |
+| Settings UI | [../Assets/_Game/Scripts/UI/Settings/SettingsManager_README.md](../Assets/_Game/Scripts/UI/Settings/SettingsManager_README.md) | งานหน้า Settings |
 | เครื่องมือ Context | [../tools/context/](../tools/context/) | `log-edit.py` (Edit Log), `board.py` (Board) |
 
 ## Snapshot (ห้ามใช้ยืนยัน runtime ปัจจุบัน)
