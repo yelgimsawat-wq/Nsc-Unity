@@ -221,7 +221,7 @@ public class LobbyManager : MonoBehaviour
     {
         if (LobbyDirector.InLobby)
         {
-            if (LobbyPilot.Local != null) LobbyPilot.Local.RequestLimbRpc(index);
+            if (LobbyRanger.Local != null) LobbyRanger.Local.RequestLimbRpc(index);
             return;
         }
 
@@ -436,7 +436,7 @@ public class LobbyManager : MonoBehaviour
     {
         if (LobbyDirector.InLobby)
         {
-            foreach (LobbyPilot p in LobbyPilot.All) if (p.Limb.Value == index) return p.OwnerClientId;
+            foreach (LobbyRanger p in LobbyRanger.All) if (p.Limb.Value == index) return p.OwnerClientId;
             return LimbSelection.NoClient;
         }
 
@@ -473,16 +473,16 @@ public class LobbyManager : MonoBehaviour
         }
     }
 
-    // ---- ฉาก Lobby: ข้อมูลมาจากนักบิน (LobbyPilot) แทน LimbSelection
+    // ---- ฉาก Lobby: ข้อมูลมาจากเรนเจอร์ (LobbyRanger) แทน LimbSelection
     public void Refresh() => RefreshAllButtonUI();
 
     private void RefreshLobbyPlayerList()
     {
-        var pilots = new List<LobbyPilot>(LobbyPilot.All);
-        pilots.Sort((a, b) => a.Seat.Value.CompareTo(b.Seat.Value));
+        var rangers = new List<LobbyRanger>(LobbyRanger.All);
+        rangers.Sort((a, b) => a.Seat.Value.CompareTo(b.Seat.Value));
         for (int i = 0; i < 4; i++)
         {
-            LobbyPilot p = i < pilots.Count ? pilots[i] : null;
+            LobbyRanger p = i < rangers.Count ? rangers[i] : null;
             if (playerAvatarImages != null && i < playerAvatarImages.Length && playerAvatarImages[i] != null)
                 playerAvatarImages[i].color = p != null ? Color.white : new Color(1f, 1f, 1f, 0.3f);
             if (playerNameTexts != null && i < playerNameTexts.Length && playerNameTexts[i] != null)
@@ -494,7 +494,7 @@ public class LobbyManager : MonoBehaviour
                     : LimbSlots.IsValid(p.Limb.Value) ? $"(SELECTED {GetDefaultLimbName(p.Limb.Value).ToUpper()})" : "(UNASSIGNED)";
         }
         if (bottomStatusText != null)
-            bottomStatusText.text = LobbyPilot.Local != null && LimbSlots.IsValid(LobbyPilot.Local.Limb.Value)
+            bottomStatusText.text = LobbyRanger.Local != null && LimbSlots.IsValid(LobbyRanger.Local.Limb.Value)
                 ? "PLAYER STATUS: AWAITING DEPLOYMENT"
                 : "PLAYER STATUS: AWAITING SELECTION";
     }

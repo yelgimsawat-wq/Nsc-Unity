@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 5575605751149252598}
   - component: {fileID: 2161268796529666673}
   m_Layer: 0
-  m_Name: Pilot
+  m_Name: Ranger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -45,7 +45,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fa7504b0b3ffd2848bbe7d5e6105b059, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Pilot.PilotSuitColor
+  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Ranger.RangerSuitColor
   suitColor: {r: 0.8, g: 0.05, b: 0.04, a: 1}
   accentColor: {r: 0.964, g: 0.964, b: 0.969, a: 1}
 --- !u!114 &2161268796529666673
@@ -59,7 +59,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 041c6538a46d6084795ae2da944d41ed, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Pilot.PilotRagdoll
+  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Ranger.RangerRagdoll
   model: {fileID: 0}
   stepLength: 1
   thighSwing: 30
@@ -133,7 +133,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: bdf39f28e97e638428e1f8236d2f1292, type: 3}
       propertyPath: m_Name
-      value: Pilot_NoAnim
+      value: Ranger_NoAnim
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: bdf39f28e97e638428e1f8236d2f1292, type: 3}
       propertyPath: m_ApplyRootMotion

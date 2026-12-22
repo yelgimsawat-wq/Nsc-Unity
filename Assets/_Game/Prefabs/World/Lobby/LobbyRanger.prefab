@@ -10,7 +10,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 104480324456945897, guid: 752a4fac35a49bf4280d06402d91ca84, type: 3}
       propertyPath: m_Name
-      value: LobbyPilot
+      value: LobbyRanger
       objectReference: {fileID: 0}
     - target: {fileID: 4715840181528769607, guid: 752a4fac35a49bf4280d06402d91ca84, type: 3}
       propertyPath: m_LocalPosition.x
@@ -104,7 +104,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3fb8f0c7fccce574186e819917967f66, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Lobby.LobbyPilot
+  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Lobby.LobbyRanger
   ShowTopMostFoldoutHeaderGroup: 1
   steerGain: 2
   snapDistance: 3

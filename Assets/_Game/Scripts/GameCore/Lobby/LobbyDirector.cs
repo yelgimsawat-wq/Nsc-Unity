@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace Nsc.Lobby
 {
     /// <summary>
-    /// คุมฉาก Lobby (สถานที่รับภารกิจ): Server เกิดนักบินให้ทุกคน, กล้องหลังตัวละคร,
+    /// คุมฉาก Lobby (สถานที่รับภารกิจ): Server เกิดเรนเจอร์ให้ทุกคน, กล้องหลังตัวละคร,
     /// กลางห้อง = โฮโลแกรมลูกโลก (Host กด E เริ่มภารกิจ), ขวาสุด = จอเลือกชิ้นส่วน (ทุกคนกด E เลือกแขน/ขา)
     /// </summary>
     public class LobbyDirector : NetworkBehaviour
@@ -20,16 +20,16 @@ namespace Nsc.Lobby
         /// <summary>Host ตั้งก่อนโหลดล็อบบี้ — ห้อง PVP เลือกโหมดไปแล้วตอนสร้างห้อง</summary>
         public static bool IsPvpRoom;
         public static Camera Cam { get; private set; }
-        /// <summary>อยู่ในฉาก Lobby — LobbyManager สลับไปอ่านข้อมูลจากนักบินแทน LimbSelection</summary>
+        /// <summary>อยู่ในฉาก Lobby — LobbyManager สลับไปอ่านข้อมูลจากเรนเจอร์แทน LimbSelection</summary>
         public static bool InLobby { get; private set; }
 
-        [SerializeField] private NetworkObject pilotPrefab;
+        [SerializeField] private NetworkObject rangerPrefab;
         [SerializeField] private Transform[] spawnPoints;
         [SerializeField] private Transform missionGlobe;
         [SerializeField] private Transform partTerminal;
         [Tooltip("จุดเปลี่ยนสีชุด (หน้าห้องน้ำ)")]
         [SerializeField] private Transform colorStation;
-        [Tooltip("โมเดลนักบินสำหรับตัวอย่างในหน้าเลือกสี (Pilot_NoAnim.fbx)")]
+        [Tooltip("โมเดลเรนเจอร์สำหรับตัวอย่างในหน้าเลือกสี (Ranger_NoAnim.fbx)")]
         [SerializeField] private GameObject colorPreviewModel;
         [Tooltip("จุดร้านขายท่า (หน้าเคาน์เตอร์)")]
         [SerializeField] private Transform shopCounter;
@@ -57,7 +57,7 @@ namespace Nsc.Lobby
         [SerializeField] private Mission[] missions =
         {
             new Mission { title = "KAIJU ARENA", scene = "RobotArena",
-                description = "Four pilots, one giant robot. Take down the Panda Kaiju in the colosseum." },
+                description = "Four rangers, one giant robot. Take down the Panda Kaiju in the colosseum." },
             new Mission { title = "ROBOT PVP", scene = "RobotArenaPVP", pvp = true,
                 description = "Two robots, two teams. Last robot standing wins." },
         };
@@ -83,10 +83,10 @@ namespace Nsc.Lobby
         /// <summary>Host กดออกภารกิจ — false + เหตุผล ถ้ายังไปไม่ได้</summary>
         public bool CanLaunch(out string reason)
         {
-            LobbyPilot missing = LobbyChoices.FirstWithoutLimb();
-            if (missing != null) { reason = missing == LobbyPilot.Local ? "PICK YOUR PART AT THE SCREEN FIRST" : $"P{missing.Seat.Value + 1} HASN'T PICKED A PART"; return false; }
+            LobbyRanger missing = LobbyChoices.FirstWithoutLimb();
+            if (missing != null) { reason = missing == LobbyRanger.Local ? "PICK YOUR PART AT THE SCREEN FIRST" : $"P{missing.Seat.Value + 1} HASN'T PICKED A PART"; return false; }
             if (!MissionAvailable(SelectedMission.Value)) { reason = "SELECT A MISSION"; return false; }
-            reason = "ALL PILOTS READY";
+            reason = "ALL RANGERS READY";
             return true;
         }
 
@@ -101,7 +101,7 @@ namespace Nsc.Lobby
         private bool starting;
         private float yaw, pitch = 15f;
         private float zoom;            // 0 = กล้องหลังตัว, 1 = จ้องจอทีวี
-        private bool pilotHidden;
+        private bool rangerHidden;
 
         private void Awake()
         {
@@ -214,17 +214,17 @@ namespace Nsc.Lobby
             netPvp.Value = IsPvpRoom;
             for (int i = 0; i < missions.Length && SelectedMission.Value < 0; i++)
                 if (MissionAvailable(i)) SelectedMission.Value = i;
-            NetworkManager.OnClientConnectedCallback += SpawnPilot;
-            foreach (ulong id in NetworkManager.ConnectedClientsIds) SpawnPilot(id);
+            NetworkManager.OnClientConnectedCallback += SpawnRanger;
+            foreach (ulong id in NetworkManager.ConnectedClientsIds) SpawnRanger(id);
         }
 
         public override void OnNetworkDespawn()
         {
-            // นักบินของคนที่ออกถูก Netcode ลบให้เอง (DontDestroyWithOwner = false)
-            if (NetworkManager != null) NetworkManager.OnClientConnectedCallback -= SpawnPilot;
+            // เรนเจอร์ของคนที่ออกถูก Netcode ลบให้เอง (DontDestroyWithOwner = false)
+            if (NetworkManager != null) NetworkManager.OnClientConnectedCallback -= SpawnRanger;
         }
 
-        private void SpawnPilot(ulong clientId)
+        private void SpawnRanger(ulong clientId)
         {
             int seat = 0;
             foreach (ulong id in NetworkManager.ConnectedClientsIds)
@@ -234,15 +234,15 @@ namespace Nsc.Lobby
             }
 
             Transform at = spawnPoints[seat % spawnPoints.Length];
-            NetworkObject pilot = Instantiate(pilotPrefab, at.position, at.rotation);
-            var lp = pilot.GetComponent<LobbyPilot>();
-            pilot.SpawnWithOwnership(clientId, destroyWithScene: true);
+            NetworkObject ranger = Instantiate(rangerPrefab, at.position, at.rotation);
+            var lp = ranger.GetComponent<LobbyRanger>();
+            ranger.SpawnWithOwnership(clientId, destroyWithScene: true);
             lp.Seat.Value = seat;
-            lp.ColorIndex.Value = LobbyPilot.FirstFreeColor(seat % 4);   // จองสีให้ตั้งแต่เกิด ไม่ซ้ำใคร
+            lp.ColorIndex.Value = LobbyRanger.FirstFreeColor(seat % 4);   // จองสีให้ตั้งแต่เกิด ไม่ซ้ำใคร
 
             // กลับจากด่าน: คืนชิ้นเดิมให้เลย ไม่ต้องเดินไปเลือกใหม่ทุกรอบ (ยังเปลี่ยนที่จอได้)
             if (LobbyChoices.TryLast(clientId, out LimbSlot last) &&
-                !LobbyPilot.All.Exists(p => p != lp && p.Limb.Value == (int)last))
+                !LobbyRanger.All.Exists(p => p != lp && p.Limb.Value == (int)last))
                 lp.Limb.Value = (int)last;
         }
 
@@ -250,7 +250,7 @@ namespace Nsc.Lobby
 
         private bool Near(Transform station)
         {
-            LobbyPilot me = LobbyPilot.Local;
+            LobbyRanger me = LobbyRanger.Local;
             if (me == null || station == null) return false;
             Vector3 d = me.Position - station.position;
             d.y = 0f;
@@ -290,7 +290,7 @@ namespace Nsc.Lobby
                 if (!Near(missionGlobe) || starting)
                 {
                     globeRising = false;
-                    if (LobbyPilot.Local != null) LobbyPilot.Local.ViewingMissions = false;
+                    if (LobbyRanger.Local != null) LobbyRanger.Local.ViewingMissions = false;
                 }
                 else if (globeLift == null || globeLift.Progress >= 0.95f)
                 {
@@ -324,15 +324,15 @@ namespace Nsc.Lobby
             else if (atColor)
             {
                 prompt.text = "<color=#4FD8FF>[E]</color> CHOOSE COLOR";
-                if (pressE && LobbyPilot.Local != null) colorPicker.Open();
+                if (pressE && LobbyRanger.Local != null) colorPicker.Open();
             }
             else if (atGlobe)
             {
                 // กลางห้อง = หน้าเลือกภารกิจ (Host เลือก+ออกภารกิจ, คนอื่นเปิดดูได้)
                 prompt.text = IsServer ? "<color=#4FD8FF>[E]</color> CHOOSE MISSION" : "<color=#4FD8FF>[E]</color> VIEW MISSIONS";
-                if (pressE && LobbyPilot.Local != null)
+                if (pressE && LobbyRanger.Local != null)
                 {
-                    LobbyPilot.Local.ViewingMissions = true;
+                    LobbyRanger.Local.ViewingMissions = true;
                     globeRising = true;
                 }
             }
@@ -343,7 +343,7 @@ namespace Nsc.Lobby
             // คืนโฟกัสตอน LateUpdate: ESC ที่เพิ่งปิดร้านจะไม่ไปเปิดเมนูในเกมในเฟรมเดียวกัน
             if (shopFocused && !shop.activeSelf) { shopFocused = false; UiFocus.Pop(this); }
 
-            LobbyPilot me = LobbyPilot.Local;
+            LobbyRanger me = LobbyRanger.Local;
             if (me == null || lobbyCamera == null) return;
 
             // กล้องบุคคลที่สามหลังตัว: เมาส์หมุน, กด Alt ค้าง / เปิดจอเลือกชิ้น = ปล่อยเคอร์เซอร์
@@ -381,9 +381,9 @@ namespace Nsc.Lobby
             lobbyCamera.transform.SetPositionAndRotation(camPos, rot);
 
             bool hide = zoom > 0.5f;
-            if (hide != pilotHidden)
+            if (hide != rangerHidden)
             {
-                pilotHidden = hide;
+                rangerHidden = hide;
                 foreach (Renderer r in me.GetComponentsInChildren<Renderer>()) r.enabled = !hide;
             }
         }
@@ -429,7 +429,7 @@ namespace Nsc.Lobby
             last.Clear();
             autoStart = false;
             if (IsPvp()) return; // PVP มีหุ่นหลายตัว ต้องเลือกทีมในหน้าเดิม
-            foreach (LobbyPilot p in LobbyPilot.All)
+            foreach (LobbyRanger p in LobbyRanger.All)
                 if (LimbSlots.IsValid(p.Limb.Value)) chosen[p.OwnerClientId] = last[p.OwnerClientId] = (LimbSlot)p.Limb.Value;
             autoStart = chosen.Count > 0;
         }
@@ -446,10 +446,10 @@ namespace Nsc.Lobby
         }
 
         /// <summary>คนที่ยังไม่เลือกชิ้นส่วน (null = ครบแล้ว)</summary>
-        public static LobbyPilot FirstWithoutLimb()
+        public static LobbyRanger FirstWithoutLimb()
         {
             if (IsPvp()) return null;
-            foreach (LobbyPilot p in LobbyPilot.All)
+            foreach (LobbyRanger p in LobbyRanger.All)
                 if (!LimbSlots.IsValid(p.Limb.Value)) return p;
             return null;
         }

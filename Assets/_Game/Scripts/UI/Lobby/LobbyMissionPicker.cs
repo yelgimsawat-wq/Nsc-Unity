@@ -41,7 +41,7 @@ namespace Nsc.Lobby
             IsOpen = true;
             root.gameObject.SetActive(true);
             UiFocus.Push(this);
-            if (LobbyPilot.Local != null) LobbyPilot.Local.ViewingMissions = true;
+            if (LobbyRanger.Local != null) LobbyRanger.Local.ViewingMissions = true;
 
             if (showTween != null && showTween.IsActive()) showTween.Kill(false);
             group.alpha = 0f;
@@ -56,7 +56,7 @@ namespace Nsc.Lobby
             if (!IsOpen) return;
             IsOpen = false;
             UiFocus.Pop(this);
-            if (LobbyPilot.Local != null) LobbyPilot.Local.ViewingMissions = false;   // ลูกโลกจมกลับลงโต๊ะ
+            if (LobbyRanger.Local != null) LobbyRanger.Local.ViewingMissions = false;   // ลูกโลกจมกลับลงโต๊ะ
             if (showTween != null && showTween.IsActive()) showTween.Kill(false);
             root.gameObject.SetActive(false);
         }
@@ -78,12 +78,12 @@ namespace Nsc.Lobby
 
             // ลูกเรือ: P1 LEFT ARM · P2 — ...
             var sb = new System.Text.StringBuilder("CREW   ");
-            foreach (LobbyPilot p in LobbyPilot.All)
+            foreach (LobbyRanger p in LobbyRanger.All)
             {
                 bool ok = LimbSlots.IsValid(p.Limb.Value);
-                string hex = ColorUtility.ToHtmlStringRGB(LobbyPilot.PaletteColor(p.PaletteIndex));
+                string hex = ColorUtility.ToHtmlStringRGB(LobbyRanger.PaletteColor(p.PaletteIndex));
                 sb.Append($"<color=#{hex}>P{p.Seat.Value + 1}</color> ")
-                  .Append(ok ? LobbyPilot.LimbName(p.Limb.Value) : "<color=#FF6B5E>NO PART</color>")
+                  .Append(ok ? LobbyRanger.LimbName(p.Limb.Value) : "<color=#FF6B5E>NO PART</color>")
                   .Append("     ");
             }
             crew.text = sb.ToString();
@@ -190,7 +190,7 @@ namespace Nsc.Lobby
                 glyph.color = new Color(1f, 1f, 1f, 0.12f);
             }
 
-            var tag = Label(body.transform, m.pvp ? "PVP  ·  TEAMS" : "CO-OP  ·  4 PILOTS", 16f, new Vector2(20f, -222f), new Vector2(360f, 22f));
+            var tag = Label(body.transform, m.pvp ? "PVP  ·  TEAMS" : "CO-OP  ·  4 RANGERS", 16f, new Vector2(20f, -222f), new Vector2(360f, 22f));
             tag.color = Cyan;
             tag.characterSpacing = 4f;
             var name = Label(body.transform, m.title, 34f, new Vector2(18f, -246f), new Vector2(370f, 44f));

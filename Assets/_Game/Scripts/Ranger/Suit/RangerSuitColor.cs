@@ -1,14 +1,14 @@
 using UnityEngine;
 
-namespace Nsc.Pilot
+namespace Nsc.Ranger
 {
     /// <summary>
-    /// สีชุดของนักบิน — เปลี่ยนใน Inspector ได้ทันที (ทั้งตอน Edit และ Play)
+    /// สีชุดของเรนเจอร์ — เปลี่ยนใน Inspector ได้ทันที (ทั้งตอน Edit และ Play)
     /// เปลี่ยนเฉพาะช่องวัสดุที่ชื่อมี "Suit_Main" (หมวก + ลำตัว) ส่วนขาว/ดำ/เงิน/ทองคงที่เหมือนภาพต้นแบบ
-    /// ใช้ MaterialPropertyBlock: ไม่สร้างวัสดุใหม่ ไม่แก้ไฟล์วัสดุที่ใช้ร่วมกัน → นักบินหลายตัวคนละสีได้
+    /// ใช้ MaterialPropertyBlock: ไม่สร้างวัสดุใหม่ ไม่แก้ไฟล์วัสดุที่ใช้ร่วมกัน → เรนเจอร์หลายตัวคนละสีได้
     /// </summary>
     [ExecuteAlways]
-    public class PilotSuitColor : MonoBehaviour
+    public class RangerSuitColor : MonoBehaviour
     {
         [Tooltip("สีประจำผู้เล่น (หมวก + ชุด)")]
         public Color suitColor = new Color(0.80f, 0.05f, 0.04f);

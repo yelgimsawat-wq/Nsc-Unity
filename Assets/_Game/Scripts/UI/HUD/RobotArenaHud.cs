@@ -27,8 +27,8 @@ namespace Nsc.BoneLimb
         [SerializeField] private TMP_FontAsset headFont;
         [Tooltip("ฟอนต์ตัวเล็ก (Inter Bold)")]
         [SerializeField] private TMP_FontAsset bodyFont;
-        [Tooltip("ภาพนักบินมุมซ้ายล่าง (ว่าง = ใช้ไอคอนหุ่นที่สร้างจาก UI)")]
-        [SerializeField] private Sprite pilotPortrait;
+        [Tooltip("ภาพเรนเจอร์มุมซ้ายล่าง (ว่าง = ใช้ไอคอนหุ่นที่สร้างจาก UI)")]
+        [SerializeField] private Sprite rangerPortrait;
 
         [Header("สี")]
         [SerializeField] private Color accent = new Color(0.25f, 0.9f, 1f);
@@ -107,7 +107,7 @@ namespace Nsc.BoneLimb
         private Color coreFlashColor;
         private Tween coreShake;
 
-        // HUD วงตามภาพร่าง: HP วงใน, Spark วงนอก, ภาพนักบินซ้ายล่าง
+        // HUD วงตามภาพร่าง: HP วงใน, Spark วงนอก, ภาพเรนเจอร์ซ้ายล่าง
         private HudArc hpRing, sparkRing;
         private TMP_Text ringHpText, sparkText, sparkPrompt;
         private HudShape qteShade;
@@ -505,7 +505,7 @@ namespace Nsc.BoneLimb
 
         private void BuildRingHud(Transform parent)
         {
-            var frame = new GameObject("PilotPortrait", typeof(RectTransform));
+            var frame = new GameObject("RangerPortrait", typeof(RectTransform));
             var portrait = (RectTransform)frame.transform;
             portrait.SetParent(parent, false);
             portrait.anchorMin = portrait.anchorMax = portrait.pivot = Vector2.zero;
@@ -513,26 +513,26 @@ namespace Nsc.BoneLimb
             portrait.sizeDelta = new Vector2(210f, 220f);
             Shape(portrait, "PortraitBack", Vector2.zero, portrait.sizeDelta, panel);
             Shape(portrait, "PortraitEdge", new Vector2(0f, 216f), new Vector2(210f, 4f), accent);
-            if (pilotPortrait)
+            if (rangerPortrait)
             {
-                Image picture = New<Image>(portrait, "Pilot", Vector2.zero, Vector2.one,
+                Image picture = New<Image>(portrait, "Ranger", Vector2.zero, Vector2.one,
                     new Vector2(8f, 28f), new Vector2(-8f, -12f));
-                picture.sprite = pilotPortrait;
+                picture.sprite = rangerPortrait;
                 picture.preserveAspect = true;
             }
             else
             {
-                HudArc head = New<HudArc>(portrait, "PilotHead", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+                HudArc head = New<HudArc>(portrait, "RangerHead", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
                 Place(head.rectTransform, new Vector2(65f, 104f), new Vector2(80f, 80f));
                 head.Thickness = 40f;
                 head.color = new Color(0.82f, 0.9f, 0.96f);
-                HudShape body = Shape(portrait, "PilotBody", new Vector2(46f, 30f), new Vector2(118f, 76f), accent);
+                HudShape body = Shape(portrait, "RangerBody", new Vector2(46f, 30f), new Vector2(118f, 76f), accent);
                 body.slant = 0.12f;
-                Shape(portrait, "PilotVisor", new Vector2(80f, 135f), new Vector2(50f, 13f), panel);
+                Shape(portrait, "RangerVisor", new Vector2(80f, 135f), new Vector2(50f, 13f), panel);
             }
-            TMP_Text portraitName = Tmp(portrait, "PilotLabel", bodyFont, 20f, TextAlignmentOptions.Center,
+            TMP_Text portraitName = Tmp(portrait, "RangerLabel", bodyFont, 20f, TextAlignmentOptions.Center,
                 new Vector2(8f, 4f), new Vector2(194f, 28f));
-            portraitName.text = "PILOT";
+            portraitName.text = "RANGER";
             portraitName.color = accent;
 
             var circle = new GameObject("HpSparkRings", typeof(RectTransform));

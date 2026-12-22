@@ -1,11 +1,11 @@
 using UnityEngine;
 
-namespace Nsc.Pilot
+namespace Nsc.Ranger
 {
-    /// <summary>กล้องทดสอบ: มองลงจากด้านบนเกือบตรง เอียงจากด้านหลัง (~60°) ตามสะโพกนักบินแบบนุ่มๆ (ใช้ในฉาก PilotTest)</summary>
-    public class PilotFollowCamera : MonoBehaviour
+    /// <summary>กล้องทดสอบ: มองลงจากด้านบนเกือบตรง เอียงจากด้านหลัง (~60°) ตามสะโพกเรนเจอร์แบบนุ่มๆ (ใช้ในฉาก RangerTest)</summary>
+    public class RangerFollowCamera : MonoBehaviour
     {
-        [SerializeField] private PilotRagdoll target;
+        [SerializeField] private RangerRagdoll target;
         [SerializeField] private Vector3 offset = new Vector3(0f, 6.7f, -3.6f);
         [SerializeField] private float smooth = 4f;
 

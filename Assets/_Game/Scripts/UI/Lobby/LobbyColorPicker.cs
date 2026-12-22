@@ -8,9 +8,9 @@ using UnityEngine.UI;
 namespace Nsc.Lobby
 {
     /// <summary>
-    /// หน้าจองสีชุด (กด E ที่จุดเปลี่ยนสีหน้าห้องน้ำ): ซ้าย = นักบินตัวอย่างหมุนโชว์ (ลากเมาส์หมุนได้),
-    /// ขวา = ช่องสี 10 สี สีที่คนอื่นจองแล้วขึ้นชื่อผู้เล่นและกดไม่ได้ — server ตัดสินไม่ให้ซ้ำ (LobbyPilot.RequestColorRpc)
-    /// นักบินตัวอย่างเป็นโมเดลแยกวางไกลจากห้อง ถ่ายด้วยกล้องของตัวเองลง RenderTexture
+    /// หน้าจองสีชุด (กด E ที่จุดเปลี่ยนสีหน้าห้องน้ำ): ซ้าย = เรนเจอร์ตัวอย่างหมุนโชว์ (ลากเมาส์หมุนได้),
+    /// ขวา = ช่องสี 10 สี สีที่คนอื่นจองแล้วขึ้นชื่อผู้เล่นและกดไม่ได้ — server ตัดสินไม่ให้ซ้ำ (LobbyRanger.RequestColorRpc)
+    /// เรนเจอร์ตัวอย่างเป็นโมเดลแยกวางไกลจากห้อง ถ่ายด้วยกล้องของตัวเองลง RenderTexture
     /// </summary>
     public class LobbyColorPicker : MonoBehaviour
     {
@@ -35,7 +35,7 @@ namespace Nsc.Lobby
         private Transform stage, mannequin;
         private Camera previewCam;
         private RenderTexture rt;
-        private Pilot.PilotSuitColor suit;
+        private Ranger.RangerSuitColor suit;
         private float spin;
         private bool dragging;
 
@@ -72,12 +72,12 @@ namespace Nsc.Lobby
         private void Update()
         {
             if (!IsOpen) return;
-            LobbyPilot me = LobbyPilot.Local;
+            LobbyRanger me = LobbyRanger.Local;
             int mine = me != null ? me.PaletteIndex : 0;
 
             for (int i = 0; i < swatches.Length; i++)
             {
-                LobbyPilot owner = LobbyPilot.ColorOwner(i);
+                LobbyRanger owner = LobbyRanger.ColorOwner(i);
                 bool taken = owner != null && owner != me;
                 rings[i].enabled = i == mine || i == hovered;
                 rings[i].color = i == mine ? Color.white : new Color(1f, 1f, 1f, 0.45f);
@@ -86,25 +86,25 @@ namespace Nsc.Lobby
                 owners[i].color = taken ? Color.white : Ink;
             }
 
-            int myTrim = me != null ? me.AccentIndex.Value : LobbyPilot.WhiteIndex;
+            int myTrim = me != null ? me.AccentIndex.Value : LobbyRanger.WhiteIndex;
             for (int i = 0; i < trims.Length; i++)
             {
                 trimRings[i].enabled = i == myTrim || i == hoveredTrim;
                 trimRings[i].color = i == myTrim ? Color.white : new Color(1f, 1f, 1f, 0.45f);
             }
 
-            int show = hovered >= 0 && LobbyPilot.ColorOwner(hovered) is var o && (o == null || o == me) ? hovered : mine;
+            int show = hovered >= 0 && LobbyRanger.ColorOwner(hovered) is var o && (o == null || o == me) ? hovered : mine;
             int showTrim = hoveredTrim >= 0 ? hoveredTrim : myTrim;
-            colorName.text = $"{LobbyPilot.PaletteNames[show]}<size=55%><color=#FFFFFF99> / {LobbyPilot.PaletteNames[showTrim]}</color></size>";
-            colorName.color = LobbyPilot.PaletteColor(show);
-            Color main = LobbyPilot.PaletteColor(show), trim = LobbyPilot.PaletteColor(showTrim);
+            colorName.text = $"{LobbyRanger.PaletteNames[show]}<size=55%><color=#FFFFFF99> / {LobbyRanger.PaletteNames[showTrim]}</color></size>";
+            colorName.color = LobbyRanger.PaletteColor(show);
+            Color main = LobbyRanger.PaletteColor(show), trim = LobbyRanger.PaletteColor(showTrim);
             if (suit != null && (suit.suitColor != main || suit.accentColor != trim))
             {
                 suit.suitColor = main;
                 suit.accentColor = trim;
                 suit.Apply();
             }
-            if (Time.unscaledTime > statusUntil) status.text = "EACH COLOR BELONGS TO ONE PILOT";
+            if (Time.unscaledTime > statusUntil) status.text = "EACH COLOR BELONGS TO ONE RANGER";
 
             if (mannequin != null && !dragging) spin += 25f * Time.unscaledDeltaTime;
             if (mannequin != null) mannequin.localRotation = Quaternion.Euler(0f, 180f + spin, 0f);
@@ -112,13 +112,13 @@ namespace Nsc.Lobby
 
         private void Pick(int index)
         {
-            LobbyPilot me = LobbyPilot.Local;
+            LobbyRanger me = LobbyRanger.Local;
             if (me == null) return;
-            LobbyPilot owner = LobbyPilot.ColorOwner(index);
+            LobbyRanger owner = LobbyRanger.ColorOwner(index);
             swatches[index].transform.DOKill(true);
             if (owner != null && owner != me)
             {
-                status.text = $"<color=#FF6B5E>{LobbyPilot.PaletteNames[index]} IS TAKEN BY P{owner.Seat.Value + 1}</color>";
+                status.text = $"<color=#FF6B5E>{LobbyRanger.PaletteNames[index]} IS TAKEN BY P{owner.Seat.Value + 1}</color>";
                 statusUntil = Time.unscaledTime + 1.5f;
                 swatches[index].transform.DOPunchPosition(new Vector3(8f, 0f, 0f), 0.25f, 12).SetUpdate(true);
                 return;
@@ -129,13 +129,13 @@ namespace Nsc.Lobby
 
         private void PickTrim(int index)
         {
-            if (LobbyPilot.Local == null) return;
-            LobbyPilot.Local.RequestAccentRpc(index);
+            if (LobbyRanger.Local == null) return;
+            LobbyRanger.Local.RequestAccentRpc(index);
             trims[index].transform.DOKill(true);
             trims[index].transform.DOPunchScale(Vector3.one * 0.1f, 0.25f).SetUpdate(true);
         }
 
-        // ================================================================ สร้าง UI + เวทีนักบินตัวอย่าง
+        // ================================================================ สร้าง UI + เวทีเรนเจอร์ตัวอย่าง
 
         private void Build()
         {
@@ -150,7 +150,7 @@ namespace Nsc.Lobby
             accent.color = Cyan;
             RoomCodeBadge.Place(accent.transform, new Vector2(0f, 1f), Vector2.zero, new Vector2(1240f, 6f));
 
-            // ---- ซ้าย: นักบินตัวอย่าง
+            // ---- ซ้าย: เรนเจอร์ตัวอย่าง
             var well = RoomCodeBadge.Make<Image>("PreviewWell", group.transform);
             well.color = new Color(1f, 1f, 1f, 0.04f);
             RoomCodeBadge.Place(well.transform, new Vector2(0f, 1f), new Vector2(36f, -36f), new Vector2(480f, 608f));
@@ -180,7 +180,7 @@ namespace Nsc.Lobby
                 rings[i].raycastTarget = false;
 
                 swatches[i] = RoomCodeBadge.Make<Image>($"Swatch{i}", group.transform);
-                swatches[i].color = LobbyPilot.PaletteColor(i);
+                swatches[i].color = LobbyRanger.PaletteColor(i);
                 RoomCodeBadge.Place(swatches[i].transform, new Vector2(0f, 1f), pos, new Vector2(size, size));
                 swatches[i].gameObject.AddComponent<Button>().onClick.AddListener(() => Pick(index));
                 var hover = swatches[i].gameObject.AddComponent<PreviewDrag>();
@@ -192,7 +192,7 @@ namespace Nsc.Lobby
                 owners[i] = Label(swatches[i].transform, "", 30f, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
                 owners[i].alignment = TextAlignmentOptions.Center;
 
-                var name = Label(group.transform, LobbyPilot.PaletteNames[i], 16f, new Vector2(0f, 1f), pos + new Vector2(0f, -size - 4f), new Vector2(size, 22f));
+                var name = Label(group.transform, LobbyRanger.PaletteNames[i], 16f, new Vector2(0f, 1f), pos + new Vector2(0f, -size - 4f), new Vector2(size, 22f));
                 name.alignment = TextAlignmentOptions.Center;
                 name.color = new Color(1f, 1f, 1f, 0.55f);
             }
@@ -210,7 +210,7 @@ namespace Nsc.Lobby
                 RoomCodeBadge.Place(trimRings[i].transform, new Vector2(0f, 1f), pos + new Vector2(-4f, 4f), new Vector2(small + 8f, small + 8f));
                 trimRings[i].raycastTarget = false;
                 trims[i] = RoomCodeBadge.Make<Image>($"Trim{i}", group.transform);
-                trims[i].color = LobbyPilot.PaletteColor(i);
+                trims[i].color = LobbyRanger.PaletteColor(i);
                 RoomCodeBadge.Place(trims[i].transform, new Vector2(0f, 1f), pos, new Vector2(small, small));
                 trims[i].gameObject.AddComponent<Button>().onClick.AddListener(() => PickTrim(index));
                 trims[i].gameObject.AddComponent<PreviewDrag>().onHover = on =>
@@ -237,7 +237,7 @@ namespace Nsc.Lobby
             mannequin.localPosition = Vector3.zero;
             foreach (Animator a in mannequin.GetComponentsInChildren<Animator>()) a.enabled = false;
             HangArms(mannequin.GetComponentInChildren<Animator>());
-            suit = mannequin.gameObject.AddComponent<Pilot.PilotSuitColor>();
+            suit = mannequin.gameObject.AddComponent<Ranger.RangerSuitColor>();
 
             // กรอบภาพตามขนาดโมเดลจริง
             Bounds b = new Bounds(mannequin.position, Vector3.zero);
@@ -267,7 +267,7 @@ namespace Nsc.Lobby
             stage.gameObject.SetActive(false);
         }
 
-        /// <summary>โมเดลยืนท่า A แขนกาง — หมุนต้นแขนลงให้ห้อยข้างตัวแบบเดียวกับ PilotRagdoll</summary>
+        /// <summary>โมเดลยืนท่า A แขนกาง — หมุนต้นแขนลงให้ห้อยข้างตัวแบบเดียวกับ RangerRagdoll</summary>
         private static void HangArms(Animator a)
         {
             if (a == null || !a.isHuman) return;
@@ -304,7 +304,7 @@ namespace Nsc.Lobby
             if (rt != null) { rt.Release(); Destroy(rt); }
         }
 
-        /// <summary>รับลากเมาส์ (หมุนนักบิน) และชี้เมาส์ (ดูสีก่อนกด)</summary>
+        /// <summary>รับลากเมาส์ (หมุนเรนเจอร์) และชี้เมาส์ (ดูสีก่อนกด)</summary>
         private class PreviewDrag : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler
         {
             public Action<float, bool> onDrag;

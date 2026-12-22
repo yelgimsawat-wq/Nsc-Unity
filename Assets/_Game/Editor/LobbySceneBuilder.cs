@@ -8,7 +8,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Tools ▸ NSC ▸ Lobby ▸ Build Lobby Scene — สร้างฉาก Lobby แบบกล่องเทา + prefab นักบิน
+/// Tools ▸ NSC ▸ Lobby ▸ Build Lobby Scene — สร้างฉาก Lobby แบบกล่องเทา + prefab เรนเจอร์
 /// ลงทะเบียน prefab กับ Netcode และใส่ฉากใน Build Settings
 /// โมเดลจริงวางเป็นลูกของ ModelSlot แล้วปิด Placeholder (ดู Context/quests/Q-20261128-lobby-hangar)
 /// </summary>
@@ -16,7 +16,7 @@ public static class LobbySceneBuilder
 {
     private const string ScenePath = "Assets/_Game/Scenes/Lobby.unity";
     private const string PrefabFolder = "Assets/_Game/Prefabs/World/Lobby";
-    private const string PrefabPath = PrefabFolder + "/LobbyPilot.prefab";
+    private const string PrefabPath = PrefabFolder + "/LobbyRanger.prefab";
     private const string PrefabListPath = "Assets/DefaultNetworkPrefabs.asset";
 
     [MenuItem("Tools/NSC/Lobby/Build Lobby Scene")]
@@ -30,9 +30,9 @@ public static class LobbySceneBuilder
         Material glow = LoadOrCreateMaterial("Lobby_Glow", new Color(0.31f, 0.85f, 1f));
         Material metal = LoadOrCreateMaterial("Lobby_Metal", new Color(0.42f, 0.45f, 0.5f));
 
-        GameObject pilot = BuildPilotPrefab();
-        if (pilot == null) return;
-        BuildScene(pilot.GetComponent<NetworkObject>(), glow, metal);
+        GameObject ranger = BuildRangerPrefab();
+        if (ranger == null) return;
+        BuildScene(ranger.GetComponent<NetworkObject>(), glow, metal);
 
         var scenes = EditorBuildSettings.scenes.ToList();
         if (scenes.All(s => s.path != ScenePath))
@@ -74,21 +74,21 @@ public static class LobbySceneBuilder
         return mat;
     }
 
-    private const string PilotBasePath = "Assets/_Game/Prefabs/Ranger/Pilot.prefab";
+    private const string RangerBasePath = "Assets/_Game/Prefabs/Ranger/Ranger.prefab";
     private const string ProjectorPath = "Assets/_Game/Art/World/Lobby/Prop_MissionProjector.fbx";
 
-    /// <summary>LobbyPilot = prefab variant ของนักบิน (Pilot.prefab: โมเดล + PilotRagdoll + PilotSuitColor) + ของออนไลน์</summary>
-    [MenuItem("Tools/NSC/Lobby/Rebuild Pilot Prefab")]
-    private static GameObject BuildPilotPrefab()
+    /// <summary>LobbyRanger = prefab variant ของเรนเจอร์ (Ranger.prefab: โมเดล + RangerRagdoll + RangerSuitColor) + ของออนไลน์</summary>
+    [MenuItem("Tools/NSC/Lobby/Rebuild Ranger Prefab")]
+    private static GameObject BuildRangerPrefab()
     {
-        var pilotBase = AssetDatabase.LoadAssetAtPath<GameObject>(PilotBasePath);
-        if (pilotBase == null) { Debug.LogError("[Lobby] ไม่พบ " + PilotBasePath); return null; }
+        var rangerBase = AssetDatabase.LoadAssetAtPath<GameObject>(RangerBasePath);
+        if (rangerBase == null) { Debug.LogError("[Lobby] ไม่พบ " + RangerBasePath); return null; }
         if (!AssetDatabase.IsValidFolder(PrefabFolder)) AssetDatabase.CreateFolder("Assets/_Game/Prefabs", "Lobby");
 
-        var root = (GameObject)PrefabUtility.InstantiatePrefab(pilotBase);
-        root.name = "LobbyPilot";
+        var root = (GameObject)PrefabUtility.InstantiatePrefab(rangerBase);
+        root.name = "LobbyRanger";
         root.AddComponent<NetworkObject>();
-        root.AddComponent<LobbyPilot>();
+        root.AddComponent<LobbyRanger>();
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         Object.DestroyImmediate(root);
         Register(prefab);
@@ -105,7 +105,7 @@ public static class LobbySceneBuilder
         AssetDatabase.SaveAssets();
     }
 
-    private static void BuildScene(NetworkObject pilot, Material glow, Material metal)
+    private static void BuildScene(NetworkObject ranger, Material glow, Material metal)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         EditorSceneManager.SaveScene(scene, ScenePath); // NetworkObject ในฉากสร้าง GlobalObjectIdHash ได้เมื่อฉากมี path แล้วเท่านั้น
@@ -120,7 +120,7 @@ public static class LobbySceneBuilder
 
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
-        // ห้องนั่งเล่นจัตุรัส 28×28 สูง 12 ม. ผนัง 4 ด้าน (นักบินสูง ~3.5 ม., กล้องอยู่หลังตัวละคร)
+        // ห้องนั่งเล่นจัตุรัส 28×28 สูง 12 ม. ผนัง 4 ด้าน (เรนเจอร์สูง ~3.5 ม., กล้องอยู่หลังตัวละคร)
         // ผนังหลัง (+Z) = ทีวีใหญ่บนตู้วางของ (จอเลือกชิ้นส่วน) มีประตูสองข้าง: ซ้าย = ประตูโรงเก็บหุ่น, ขวา = ห้องน้ำ (จุดเปลี่ยนสี)
         // กลาง = แผงควบคุมภารกิจ (กด E ลูกโลกลอยขึ้น = เลือกภารกิจ), โซฟาโค้งหันหน้าไปทางทีวี, ร้านฝังผนังซ้ายมุมหน้า
         // มีโมเดลจาก Blender (Lobby_Room.fbx) = วางของจริง | ไม่มี = กล่องเทาแทน
@@ -182,12 +182,12 @@ public static class LobbySceneBuilder
         var director = new GameObject("LobbyDirector");
         director.AddComponent<NetworkObject>();
         var so = new SerializedObject(director.AddComponent<LobbyDirector>());
-        so.FindProperty("pilotPrefab").objectReferenceValue = pilot;
+        so.FindProperty("rangerPrefab").objectReferenceValue = ranger;
         so.FindProperty("missionGlobe").objectReferenceValue = mission;
         so.FindProperty("partTerminal").objectReferenceValue = parts;
         so.FindProperty("colorStation").objectReferenceValue = colorSpot;
         so.FindProperty("colorPreviewModel").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Ranger/Pilot_NoAnim.fbx");
+            AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Art/Ranger/Ranger_NoAnim.fbx");
         so.FindProperty("lobbyCamera").objectReferenceValue = cam;
         so.FindProperty("screenZoomDistance").floatValue = 6.4f;
         so.FindProperty("missionRadius").floatValue = 5.6f;        // แผงกว้าง ~7 ม. ยืนรอบขอบแผงก็กด E ได้   // ถอยพอให้เห็นทีวี 10.4×5.85 ม. ทั้งจอ
@@ -520,7 +520,7 @@ public static class LobbySceneBuilder
 
     /// <summary>
     /// หน้าเลือกแขนขาเดิม (SelectPart ในฉาก RobotArena) ก๊อปมาใส่ล็อบบี้ — ตัดของเครือข่าย/กติกาทิ้ง
-    /// เหลือ UI + LobbyManager (อ่านข้อมูลจาก LobbyPilot เองเมื่ออยู่ใน Lobby)
+    /// เหลือ UI + LobbyManager (อ่านข้อมูลจาก LobbyRanger เองเมื่ออยู่ใน Lobby)
     /// แก้หน้าตาที่ RobotArena แล้วเปิดฉาก Lobby รันเมนูนี้ซ้ำ
     /// </summary>
     [MenuItem("Tools/NSC/Lobby/Add Part Select UI")]

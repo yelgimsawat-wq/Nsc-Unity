@@ -190,7 +190,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Nsc.Lobby.LobbyDirector
   ShowTopMostFoldoutHeaderGroup: 1
-  pilotPrefab: {fileID: 2900490329385817825, guid: 3f86e10305150c94fa72fad6e02758af, type: 3}
+  rangerPrefab: {fileID: 2900490329385817825, guid: 3f86e10305150c94fa72fad6e02758af, type: 3}
   spawnPoints:
   - {fileID: 2071676518}
   - {fileID: 618861305}
@@ -210,7 +210,7 @@ MonoBehaviour:
   missionRadius: 5.6
   missions:
   - title: KAIJU ARENA
-    description: Four pilots, one giant robot. Take down the Panda Kaiju in the colosseum.
+    description: Four rangers, one giant robot. Take down the Panda Kaiju in the colosseum.
     scene: RobotArena
     pvp: 0
     preview: {fileID: 0}

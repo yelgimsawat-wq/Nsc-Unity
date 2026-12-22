@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Nsc.Lobby
 {
     /// <summary>
-    /// ลูกโลกโฮโลแกรมที่ซ่อนอยู่ในโต๊ะกลมกลางห้อง — มีคนเปิดหน้าเลือกภารกิจ (LobbyPilot.ViewingMissions)
+    /// ลูกโลกโฮโลแกรมที่ซ่อนอยู่ในโต๊ะกลมกลางห้อง — มีคนเปิดหน้าเลือกภารกิจ (LobbyRanger.ViewingMissions)
     /// = ลอยขึ้นจากโต๊ะพร้อมลำแสง หมุนเร็วแล้วค่อยๆ ช้าลง / ไม่มีใครดู = จมกลับลงไป
-    /// ทุกเครื่องเห็นเหมือนกันเพราะอ่านจาก NetworkVariable ของนักบิน
+    /// ทุกเครื่องเห็นเหมือนกันเพราะอ่านจาก NetworkVariable ของเรนเจอร์
     /// </summary>
     public class MissionGlobeLift : MonoBehaviour
     {
@@ -89,7 +89,7 @@ namespace Nsc.Lobby
         private void Update()
         {
             bool up = false;
-            foreach (LobbyPilot p in LobbyPilot.All)
+            foreach (LobbyRanger p in LobbyRanger.All)
                 if (p.ViewingMissions) { up = true; break; }
 
             float before = Progress;

@@ -4,11 +4,11 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace Nsc.Pilot
+namespace Nsc.Ranger
 {
     /// <summary>
-    /// หลุมดำพาไปด่านบอส (สเก็ตช์ 2026-11-13 ภาพ 4): เริ่มเกม → หลุมโผล่ใต้เท้านักบิน → ก้มมอง ย่อเข่า โดดลอยค้าง แล้วดิ่งลงหลุม → หลุมปิด จอดับ → โหลดด่านบอส
-    /// วางวัตถุนี้ไว้ที่ระดับพื้น (ใช้แค่ความสูง y) — ตำแหน่งหลุมย้ายไปใต้เท้านักบินเองตอน Warp
+    /// หลุมดำพาไปด่านบอส (สเก็ตช์ 2026-11-13 ภาพ 4): เริ่มเกม → หลุมโผล่ใต้เท้าเรนเจอร์ → ก้มมอง ย่อเข่า โดดลอยค้าง แล้วดิ่งลงหลุม → หลุมปิด จอดับ → โหลดด่านบอส
+    /// วางวัตถุนี้ไว้ที่ระดับพื้น (ใช้แค่ความสูง y) — ตำแหน่งหลุมย้ายไปใต้เท้าเรนเจอร์เองตอน Warp
     /// shortcut: ออฟไลน์คนเดียว — โหลดฉากตรงๆ ไม่ผ่าน NetworkManager (ด่านบอสเริ่ม host เองด้วย AutoStartHost)
     /// </summary>
     public class BlackHolePortal : MonoBehaviour
@@ -16,7 +16,7 @@ namespace Nsc.Pilot
         [SerializeField] private string bossScene = "Assets/_Game/Scenes/RobotArena.unity";
         [SerializeField] private float radius = 1.4f;
         [SerializeField] private float spinSpeed = 90f;
-        [Tooltip("หลุมขยายออกใต้เท้า + นักบินก้มมอง")]
+        [Tooltip("หลุมขยายออกใต้เท้า + เรนเจอร์ก้มมอง")]
         [SerializeField] private float openTime = 0.35f;
         [Tooltip("ย่อเข่า เหวี่ยงแขนไปหลัง ก่อนโดด")]
         [SerializeField] private float crouchTime = 0.45f;
@@ -66,14 +66,14 @@ namespace Nsc.Pilot
             if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) Warp();
         }
 
-        /// <summary>เปิดหลุมใต้เท้านักบินแล้วให้กระโดดลงไปด่านบอส</summary>
+        /// <summary>เปิดหลุมใต้เท้าเรนเจอร์แล้วให้กระโดดลงไปด่านบอส</summary>
         public void Warp()
         {
             if (used) return;
-            var pilot = FindFirstObjectByType<PilotRagdoll>();
-            if (!pilot || !pilot.Hips) return;
+            var ranger = FindFirstObjectByType<RangerRagdoll>();
+            if (!ranger || !ranger.Hips) return;
             used = true;
-            StartCoroutine(JumpIn(pilot));
+            StartCoroutine(JumpIn(ranger));
         }
 
         // 0→1 แบบนุ่มหัวท้าย ระหว่างเวลา a ถึง b
@@ -96,23 +96,23 @@ namespace Nsc.Pilot
             audio.PlayOneShot(clip);
         }
 
-        private IEnumerator JumpIn(PilotRagdoll pilot)
+        private IEnumerator JumpIn(RangerRagdoll ranger)
         {
-            pilot.enabled = false;                                   // หยุดเดิน/ทรงตัว แล้วขยับตัวด้วยโค้ดข้างล่างแทน
-            foreach (var rb in pilot.GetComponentsInChildren<Rigidbody>())
+            ranger.enabled = false;                                   // หยุดเดิน/ทรงตัว แล้วขยับตัวด้วยโค้ดข้างล่างแทน
+            foreach (var rb in ranger.GetComponentsInChildren<Rigidbody>())
             {
                 rb.isKinematic = true;
                 rb.interpolation = RigidbodyInterpolation.None;      // ไม่งั้นฟิสิกส์เขียนทับท่าที่ตั้งทุกเฟรม แขนขาตามไม่ทัน
             }
-            Vector3 feet = pilot.Hips.position;
+            Vector3 feet = ranger.Hips.position;
             feet.y = transform.position.y;
             transform.position = feet;
             var pivot = new GameObject("JumpPivot").transform;
             pivot.position = feet;
-            pilot.transform.SetParent(pivot, true);
+            ranger.transform.SetParent(pivot, true);
 
             // กระดูกที่จัดท่า เรียงพ่อก่อนลูก: หัว, ต้นแขน 2, ต้นขา 2, แข้ง 2, เท้า 2
-            var anim = pilot.GetComponentInChildren<Animator>();
+            var anim = ranger.GetComponentInChildren<Animator>();
             Transform[] bones =
             {
                 anim.GetBoneTransform(HumanBodyBones.Head),
@@ -131,7 +131,7 @@ namespace Nsc.Pilot
             var armUp = new Quaternion[2];                           // ท่าชูแขนขึ้นเฉียงออกข้าง
             for (int i = 0; i < 2; i++)
             {
-                Vector3 side = bones[1 + i].position - pilot.Hips.position;
+                Vector3 side = bones[1 + i].position - ranger.Hips.position;
                 side.y = 0f;
                 armUp[i] = Quaternion.FromToRotation(elbows[i].position - bones[1 + i].position, Vector3.up + side.normalized * 0.35f) * rest[1 + i];
             }
@@ -141,7 +141,7 @@ namespace Nsc.Pilot
             Vector3 camPos = Vector3.zero, camGoal = Vector3.zero;
             if (cam)
             {
-                var follow = cam.GetComponent<PilotFollowCamera>();
+                var follow = cam.GetComponent<RangerFollowCamera>();
                 if (follow) follow.enabled = false;
                 camPos = cam.transform.position;
                 camGoal = feet - Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized * 6f + Vector3.up * 3.8f;

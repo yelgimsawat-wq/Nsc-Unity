@@ -3,21 +3,21 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Nsc.Pilot
+namespace Nsc.Ranger
 {
     /// <summary>
-    /// นักบิน chibi แบบ active ragdoll: ทั้งตัวเป็นฟิสิกส์ แต่ทุกข้อต่อพยายามหมุนตามโครงกระดูกเงา
+    /// เรนเจอร์ chibi แบบ active ragdoll: ทั้งตัวเป็นฟิสิกส์ แต่ทุกข้อต่อพยายามหมุนตามโครงกระดูกเงา
     /// (สำเนาที่มองไม่เห็น) ด้วยสปริง — ไม่มีท่าอัด: โค้ดเหวี่ยงขา/แกว่งแขนของโครงเงาเป็นจังหวะก้าวเอง → เดินโยกๆ ยุ้ยๆ
     ///
-    /// วิธีใช้: ใส่บน GameObject ที่มีโมเดล Pilot (FBX ตั้งเป็น Humanoid) เป็นลูก — สร้าง Rigidbody/Collider/Joint เองตอนเริ่ม
+    /// วิธีใช้: ใส่บน GameObject ที่มีโมเดล Ranger (FBX ตั้งเป็น Humanoid) เป็นลูก — สร้าง Rigidbody/Collider/Joint เองตอนเริ่ม
     /// คุม: WASD/ลูกศร เดิน (ตามทิศกล้อง) — ใช้ใน Lobby เท่านั้น ไม่มีระบบล้ม (ผู้ใช้สั่งตัดออก 2026-11-17)
     /// ยังไม่มีออนไลน์ — เครื่องเดียว ผู้เล่นเดียว (ตามคำสั่งผู้ใช้ 2026-11-16)
     /// </summary>
     [DisallowMultipleComponent]
-    public class PilotRagdoll : MonoBehaviour
+    public class RangerRagdoll : MonoBehaviour
     {
         [Header("โมเดล")]
-        [Tooltip("Animator (Humanoid avatar) ของโมเดล Pilot ที่เป็นลูก — ว่าง = หาเอง")]
+        [Tooltip("Animator (Humanoid avatar) ของโมเดล Ranger ที่เป็นลูก — ว่าง = หาเอง")]
         [SerializeField] private Animator model;
 
         [Header("ก้าวขา")]
@@ -90,7 +90,7 @@ namespace Nsc.Pilot
 
         public Rigidbody Hips => hips;
 
-        // ---- ทางเข้าสำหรับล็อบบี้ออนไลน์ (LobbyPilot): เจ้าของส่งทิศเดินเอง, เครื่องอื่นได้ทิศ+แรงดึงเข้าตำแหน่งจริงจากเน็ต
+        // ---- ทางเข้าสำหรับล็อบบี้ออนไลน์ (LobbyRanger): เจ้าของส่งทิศเดินเอง, เครื่องอื่นได้ทิศ+แรงดึงเข้าตำแหน่งจริงจากเน็ต
         /// <summary>false = ไม่อ่านคีย์บอร์ดเอง ให้ผู้เรียกตั้ง MoveInput</summary>
         public bool ReadKeyboard { get; set; } = true;
         public Vector3 MoveInput { get => moveInput; set => moveInput = Vector3.ClampMagnitude(value, 1f); }
@@ -115,7 +115,7 @@ namespace Nsc.Pilot
         private void Awake()
         {
             if (!model) model = GetComponentInChildren<Animator>();
-            if (!model || !model.isHuman) { Debug.LogError("[PilotRagdoll] ต้องมีโมเดล Humanoid เป็นลูก", this); enabled = false; return; }
+            if (!model || !model.isHuman) { Debug.LogError("[RangerRagdoll] ต้องมีโมเดล Humanoid เป็นลูก", this); enabled = false; return; }
 
             // โครงกระดูกเงา: สำเนาที่มองไม่เห็นเล่นท่าเดิน ตัวจริงหมุนตามด้วยข้อต่อสปริง
             animTarget = Instantiate(model.gameObject, model.transform.position, model.transform.rotation).GetComponent<Animator>();
@@ -148,7 +148,7 @@ namespace Nsc.Pilot
             model.enabled = false;                                             // ตัวจริงขยับด้วยฟิสิกส์เท่านั้น
 
             foreach (Collider a in own) foreach (Collider b in own) if (a != b) Physics.IgnoreCollision(a, b); // ร่างตัวเองไม่ชนกันเอง
-            slick = new PhysicsMaterial("PilotBody") { dynamicFriction = 0.15f, staticFriction = 0.2f, frictionCombine = PhysicsMaterialCombine.Minimum };
+            slick = new PhysicsMaterial("RangerBody") { dynamicFriction = 0.15f, staticFriction = 0.2f, frictionCombine = PhysicsMaterialCombine.Minimum };
             foreach (Collider c in own) c.sharedMaterial = slick;   // ลื่นพอให้ไถลไปตามแรงเดิน ไม่ติดพื้นจนล้มหน้าคะมำ
             float feet = float.MaxValue;
             foreach (Collider c in own) feet = Mathf.Min(feet, c.bounds.min.y);
@@ -177,7 +177,7 @@ namespace Nsc.Pilot
         private void Build(HumanBodyBones id, float mass, float radius, float springScale, float upright)
         {
             Transform phys = model.GetBoneTransform(id), anim = animTarget.GetBoneTransform(id);
-            if (!phys || !anim) { Debug.LogWarning($"[PilotRagdoll] ไม่พบกระดูก {id}", this); return; }
+            if (!phys || !anim) { Debug.LogWarning($"[RangerRagdoll] ไม่พบกระดูก {id}", this); return; }
             var p = new Part { phys = phys, anim = anim, springScale = springScale, upright = upright };
             p.rb = phys.gameObject.AddComponent<Rigidbody>();
             p.rb.mass = mass;

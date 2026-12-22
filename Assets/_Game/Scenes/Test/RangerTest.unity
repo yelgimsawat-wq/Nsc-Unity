@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a3e8b9a0ab6c73e4d97e24cf81af90f7, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Pilot.BlackHolePortal
+  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Ranger.BlackHolePortal
   bossScene: Assets/_Game/Scenes/RobotArena.unity
   radius: 1.4
   spinSpeed: 90
@@ -862,7 +862,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 334d1c0c7e55927458dff974f9379dde, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Pilot.PilotFollowCamera
+  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Ranger.RangerFollowCamera
   target: {fileID: 1967309253}
   offset: {x: 0, y: 6.7, z: -3.6}
   smooth: 4
@@ -1370,7 +1370,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 104480324456945897, guid: 752a4fac35a49bf4280d06402d91ca84, type: 3}
       propertyPath: m_Name
-      value: Pilot
+      value: Ranger
       objectReference: {fileID: 0}
     - target: {fileID: 4715840181528769607, guid: 752a4fac35a49bf4280d06402d91ca84, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1427,7 +1427,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 041c6538a46d6084795ae2da944d41ed, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Pilot.PilotRagdoll
+  m_EditorClassIdentifier: Assembly-CSharp::Nsc.Ranger.RangerRagdoll
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

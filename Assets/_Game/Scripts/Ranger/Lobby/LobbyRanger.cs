@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Nsc.Pilot;
+using Nsc.Ranger;
 using Nsc.Robots;
 using TMPro;
 using Unity.Netcode;
@@ -8,15 +8,15 @@ using UnityEngine;
 namespace Nsc.Lobby
 {
     /// <summary>
-    /// นักบินในล็อบบี้ออนไลน์ — ร่างเป็น active ragdoll ของ PilotRagdoll ที่จำลองบนทุกเครื่อง
+    /// เรนเจอร์ในล็อบบี้ออนไลน์ — ร่างเป็น active ragdoll ของ RangerRagdoll ที่จำลองบนทุกเครื่อง
     /// เจ้าของส่งแค่ "ทิศเดิน" + "ตำแหน่งสะโพก" เครื่องอื่นเดินตามทิศเดียวกันแล้วถูกดึงเข้าตำแหน่งจริงเบาๆ
-    /// สีตามที่นั่ง P1–P4 ผ่าน PilotSuitColor
+    /// สีตามที่นั่ง P1–P4 ผ่าน RangerSuitColor
     /// </summary>
-    [RequireComponent(typeof(PilotRagdoll), typeof(PilotSuitColor))]
-    public class LobbyPilot : NetworkBehaviour
+    [RequireComponent(typeof(RangerRagdoll), typeof(RangerSuitColor))]
+    public class LobbyRanger : NetworkBehaviour
     {
-        public static LobbyPilot Local { get; private set; }
-        public static readonly List<LobbyPilot> All = new List<LobbyPilot>();
+        public static LobbyRanger Local { get; private set; }
+        public static readonly List<LobbyRanger> All = new List<LobbyRanger>();
 
         public readonly NetworkVariable<int> Seat = new NetworkVariable<int>();
         /// <summary>ชิ้นส่วนที่เลือกที่จอขวาสุด (LimbSlot) −1 = ยังไม่เลือก — server ตัดสินไม่ให้ซ้ำ</summary>
@@ -64,10 +64,10 @@ namespace Nsc.Lobby
         /// <summary>สีที่ถืออยู่ (index ใน Palette) — server จองให้ตอนเกิดและไม่ให้ซ้ำกับใคร</summary>
         public int PaletteIndex => ColorIndex.Value >= 0 ? ColorIndex.Value : Mathf.Abs(Seat.Value) % 4;
 
-        /// <summary>นักบินที่จองสีนี้อยู่ (null = ว่าง)</summary>
-        public static LobbyPilot ColorOwner(int index)
+        /// <summary>เรนเจอร์ที่จองสีนี้อยู่ (null = ว่าง)</summary>
+        public static LobbyRanger ColorOwner(int index)
         {
-            foreach (LobbyPilot p in All)
+            foreach (LobbyRanger p in All)
                 if (p.PaletteIndex == index) return p;
             return null;
         }
@@ -83,15 +83,15 @@ namespace Nsc.Lobby
             return preferred % Palette.Length;
         }
 
-        private PilotRagdoll body;
+        private RangerRagdoll body;
         private TextMeshPro label;
 
-        /// <summary>ตำแหน่งจริงของนักบิน (สะโพก) — ราก GameObject อยู่กับที่ตรงจุดเกิด</summary>
+        /// <summary>ตำแหน่งจริงของเรนเจอร์ (สะโพก) — ราก GameObject อยู่กับที่ตรงจุดเกิด</summary>
         public Vector3 Position => body != null && body.Hips != null ? body.Hips.position : transform.position;
 
         private void Awake()
         {
-            body = GetComponent<PilotRagdoll>();
+            body = GetComponent<RangerRagdoll>();
             body.ReadKeyboard = false;
             label = new GameObject("NameLabel").AddComponent<TextMeshPro>();
             label.transform.SetParent(transform, false);
@@ -136,7 +136,7 @@ namespace Nsc.Lobby
             label.text = (IsOwner ? $"P{seat + 1} (YOU)" : $"P{seat + 1}")
                 + (LimbSlots.IsValid(Limb.Value) ? $"\n<size=70%>{LimbName(Limb.Value)}</size>" : "");
             label.color = c;
-            var suit = GetComponent<PilotSuitColor>();
+            var suit = GetComponent<RangerSuitColor>();
             suit.suitColor = c;
             suit.accentColor = PaletteColor(AccentIndex.Value);
             suit.Apply();
@@ -154,7 +154,7 @@ namespace Nsc.Lobby
         {
             if (!LimbSlots.IsValid(slot)) return;
             if (Limb.Value == slot) return;
-            foreach (LobbyPilot p in All)
+            foreach (LobbyRanger p in All)
                 if (p != this && p.Limb.Value == slot) return;
             Limb.Value = slot;
         }
@@ -164,7 +164,7 @@ namespace Nsc.Lobby
         public void RequestColorRpc(int index)
         {
             if (index < 0 || index >= Palette.Length) return;
-            LobbyPilot owner = ColorOwner(index);
+            LobbyRanger owner = ColorOwner(index);
             if (owner != null && owner != this) return;
             ColorIndex.Value = index;
         }
