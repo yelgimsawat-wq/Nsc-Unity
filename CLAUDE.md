@@ -236,9 +236,9 @@ Game scenes are in `Assets/_Game/Scenes/` (build list: `ProjectSettings/EditorBu
 
 - `Assets/_Game/` - Everything the game uses, by feature (see Code Structure) + `Scenes/`
 - `Assets/ตำนานบ้านดอย/` - Retired robot, test scenes and unused scripts (see Code Structure)
-- `Assets/map/`, `Assets/JMO Assets/`, `Assets/Hierarchy Designer/` - Asset Store packs (environment, VFX, editor tool), kept in place
+- `Assets/AssetPacks/` - Asset Store packs, rarely edited: `Map/` (environment, sky, toon shaders), `VFX/` (Cartoon FX, PixPlays, smoke), `Hierarchy Designer/` (editor tool)
 - `Assets/Plugins/Demigiant/` - DOTween library; `Assets/TextMesh Pro/` - TMP
-- `Assets/Settings/` - URP render pipeline assets; `Assets/Resources/` - DOTween settings
+- `Assets/Settings/` - URP assets, default volume profile, input actions, build profiles; `Assets/Resources/` - DOTween settings; `Assets/DefaultNetworkPrefabs.asset` stays at the root (Netcode default path)
 
 ## Common Pitfalls
 

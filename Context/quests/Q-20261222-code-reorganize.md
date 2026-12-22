@@ -7,10 +7,10 @@
   - Pilot เปลี่ยนชื่อเป็น Ranger
   - เลิกโฟลเดอร์ Feel: แรงสั่น/เสียง/ฝุ่นย้ายไปอยู่กับเจ้าของ (ก้าวเท้า = ขา, โดนตี = Combat, ฟาด = Weapon) ไม่รวมสคริปต์ ใช้ตัวเลขเดิม
   - คัตซีนเก็บค่าใน ScriptableObject
-- Files: Assets/_Game/, Assets/ตำนานบ้านดอย/ (ย้ายมาจาก Assets/nok, Yelmee, petong, เก็บไว้กัน), ProjectSettings/EditorBuildSettings.asset, CLAUDE.md, Context/Code-Map.md, Context/README.md
+- Files: Assets/AssetPacks/ (เดิม Assets/map, VFX, Hierarchy Designer), Assets/Settings/, Assets/_Game/, Assets/ตำนานบ้านดอย/ (ย้ายมาจาก Assets/nok, Yelmee, petong, เก็บไว้กัน), ProjectSettings/EditorBuildSettings.asset, CLAUDE.md, Context/Code-Map.md, Context/README.md
 - Context:
   - ทับไฟล์กับ Q-20261113-moveset-shop และ Q-20261113-result-grade-money (chatchanok0816-stack) — ผู้ใช้สั่ง 2026-12-22 ให้ทำเลยไม่ต้องรอ
   - ย้ายผ่าน AssetDatabase.MoveAsset GUID เดิมทุกไฟล์
   - การแยก RobotIKControl เป็นคลาสย่อยยังไม่ทำในรอบนี้ ต้องเสนอแผนก่อน
-- Validation: 2026-12-22 Unity 6000.3.6f1 — ย้าย 221 รายการ GUID ครบ, compile 0 error, EditMode 101/101 ผ่าน (รันซ้ำหลังแยกตามเจ้าของ), 4 ฉากใน build และทุก prefab ไม่มี missing script, เล่น Host คนเดียว เมนู → ล็อบบี้ → คัตซีน → RobotArena → บอสตีโดน 3 ครั้ง Console 0 error, ค่าจูน FeelConfig 45 ช่องย้ายครบเลขเดิม (3 ช่องระยะเสียงเป็นค่าคงที่ใน WorldSound); หลังแยกตามเจ้าของ (65 รายการ) เล่นซ้ำถึงใน RobotArena เสียง/เอฟเฟกต์ครบ 0 error; ลบไฟล์ขยะ + PolygonWesternFrontier (2026-12-22) แล้วทั้ง 4 ฉากไม่มีสคริปต์/prefab/mesh หาย; ยังไม่ได้ตรวจ: PVP, Client, build จริง
+- Validation: 2026-12-22 Unity 6000.3.6f1 — ย้าย 221 รายการ GUID ครบ, compile 0 error, EditMode 101/101 ผ่าน (รันซ้ำหลังแยกตามเจ้าของ), 4 ฉากใน build และทุก prefab ไม่มี missing script, เล่น Host คนเดียว เมนู → ล็อบบี้ → คัตซีน → RobotArena → บอสตีโดน 3 ครั้ง Console 0 error, ค่าจูน FeelConfig 45 ช่องย้ายครบเลขเดิม (3 ช่องระยะเสียงเป็นค่าคงที่ใน WorldSound); หลังแยกตามเจ้าของ (65 รายการ) เล่นซ้ำถึงใน RobotArena เสียง/เอฟเฟกต์ครบ 0 error; ลบไฟล์ขยะ + PolygonWesternFrontier (2026-12-22) แล้วทั้ง 4 ฉากไม่มีสคริปต์/prefab/mesh หาย; รวมแพ็กสำเร็จรูปไว้ Assets/AssetPacks แล้วเล่นซ้ำถึงใน RobotArena 0 error ไม่มีวัสดุชมพู; ยังไม่ได้ตรวจ: PVP, Client, build จริง
 - Next action: ผู้ใช้สั่ง push การลบไฟล์ขยะ; ขั้นถัดไปคือเสนอแผนแยก RobotIKControl (~3,100 บรรทัด + ส่วนอาวุธ) เป็นคลาสตามหน้าที่ก่อนลงมือ

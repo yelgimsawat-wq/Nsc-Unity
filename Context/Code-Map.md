@@ -32,6 +32,10 @@
 
 ฉากที่เล่นจริงอยู่ใน `Scenes/`: Menu, Lobby, RobotArena, RobotArenaPVP
 
+## โฟลเดอร์อื่นใน `Assets/`
+- `AssetPacks/` แพ็กสำเร็จรูปจาก Asset Store หยิบมาใช้ได้ แต่ไม่ต้องแก้ข้างใน: `Map/` เมือง ท้องฟ้า shader, `VFX/` เอฟเฟกต์, `Hierarchy Designer/`
+- `Settings/`, `Plugins/`, `Resources/`, `TextMesh Pro/`, `DefaultNetworkPrefabs` ของ Unity และปลั๊กอิน ไม่ต้องยุ่ง
+
 ## `Assets/ตำนานบ้านดอย/`
 ของที่ไม่ใช้แล้วแต่ไม่อยากลบ: หุ่นฟิสิกส์ตัวเก่า ไอเทมเก่า ฉากทดสอบ แก้ในนี้ไม่มีผลกับหุ่นที่เล่นอยู่
 ยังลบทั้งโฟลเดอร์ไม่ได้ `Robot`, `RobotLimb`, `PlayerCam`, `LimbControlBinder`, `LimbSelection` ยังเรียกคลาสในนี้
@@ -53,3 +57,4 @@
 | `Prefabs/Match/`, `Art/Cutscenes/` | `GameCore/Prefabs/Match/`, `GameCore/Cutscene/` |
 | ฉาก `Scenes/new/-MenuNOk` | `Scenes/Menu` |
 | `_Game/Editor/` | `Editor/` ในหมวดเจ้าของ ของกลางและ Tests อยู่ `GameCore/Editor/` |
+| `Assets/map/`, `Assets/VFX/` | `Assets/AssetPacks/Map/`, `Assets/AssetPacks/VFX/` |

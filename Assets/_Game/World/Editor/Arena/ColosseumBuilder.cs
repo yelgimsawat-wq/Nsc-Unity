@@ -24,7 +24,7 @@ namespace Nsc.Arena.EditorTools
         const string MatDir = Dir + "/Materials";
         const string VolumePath = "Assets/_Game/World/Art/Arena/RobotArena_Volume.asset";
         const string LightingPath = "Assets/_Game/World/Art/Arena/RobotArena_Lighting.lighting";
-        const string SkyPath = "Assets/map/ligth/AllSkyFree/Cold Sunset/Cold Sunset.mat";
+        const string SkyPath = "Assets/AssetPacks/Map/ligth/AllSkyFree/Cold Sunset/Cold Sunset.mat";
 
         public const float A = 170f, B = 125f;
         const float FacadeOut = 104f;

@@ -4,9 +4,9 @@
 รายการเก่ากว่าย้ายไป [archive/edit-log/](archive/edit-log/) อัตโนมัติ
 
 <!-- entries: managed by tools/context/log-edit.py -->
-- 2026-12-22 19:21 +07:00 · Q-20261222-code-reorganize · files: Assets/_Game, Assets/ตำนานบ้านดอย, CLAUDE.md, Context/Code-Map.md, Context/README.md, Assets/VFX/msVFX_Free Smoke Effects Pack, Context/Rules.md, Context/Status.md
-  - แก้: จัด Assets/_Game ตามเจ้าของ (Robot, Monster, Ranger, World, UI, GameCore) แต่ละหมวดมีโค้ด prefab โมเดล เสียงของตัวเอง, Pilot เป็น Ranger, เลิก Feel, คัตซีนใช้ AssemblyCutsceneData; path เก่า-ใหม่อยู่ใน Context/Code-Map.md
-  - ตรวจ: 2026-12-22 compile 0 error, EditMode 101/101, เล่น Host คนเดียวถึงในสนาม 0 error; ยังไม่ตรวจ PVP, Client, build จริง
+- 2026-12-22 19:48 +07:00 · Q-20261222-code-reorganize · files: Assets/_Game, Assets/ตำนานบ้านดอย, CLAUDE.md, Context/Code-Map.md, Context/README.md, Assets/VFX/msVFX_Free Smoke Effects Pack, Context/Rules.md, Context/Status.md, Assets/AssetPacks, Assets/Settings
+  - แก้: จัด Assets/_Game ตามเจ้าของ, Pilot เป็น Ranger, เลิก Feel, คัตซีนใช้ AssemblyCutsceneData, รวม map/VFX/Hierarchy Designer ไว้ Assets/AssetPacks, ลบไฟล์ขยะ; path เก่า-ใหม่อยู่ใน Context/Code-Map.md
+  - ตรวจ: 2026-12-22 compile 0 error, EditMode 101/101 (ก่อนรวม AssetPacks), เล่น Host คนเดียวถึงในสนาม 0 error หลังรวม; ยังไม่ตรวจ PVP, Client, build จริง
 - 2026-12-22 18:33 +07:00 · Q-20261222-unity-mcp-upgrade · files: Packages/manifest.json, Packages/packages-lock.json, Context/archive/quests/Q-20261222-unity-mcp-upgrade.md
   - แก้: อัป MCP for Unity 9.7.3 เป็น 10.3.0 และล็อกเป็น tag แทน #main ให้ทั้งทีมได้รุ่นเดียวกัน; ปิดเควสตามคำสั่งผู้ใช้
   - ตรวจ: 2026-12-22 Unity compile ไม่มี error, MCP HTTP ต่อได้, execute_code/read_console ผ่าน; ยังไม่ทดสอบ OpenBot กับ Play Mode
