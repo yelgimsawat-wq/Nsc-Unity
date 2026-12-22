@@ -2,7 +2,7 @@
 - Status: waiting
 - Owner: Claude Code Opus 5.6 / session 7dac68ac-01f1-4873-8871-3b113a0a51d2
 - Goal: ให้คนที่ไม่ถนัดโค้ดเปิดมาแล้วรู้ว่าอะไรอยู่ไหน (ผู้ใช้สั่ง 2026-12-22)
-  - โฟลเดอร์ใหญ่ใน `Assets/_Game/Scripts` มี 6 อัน: Robot, Monster, Ranger, World, UI, GameCore
+  - `Assets/_Game` แยกตามเจ้าของ ไม่ใช่ชนิดไฟล์ (ผู้ใช้ 2026-12-22): Robot, Monster, Ranger, World, UI, GameCore แต่ละอันมี Scripts/Prefabs/Art/VFX/Audio/Resources/Editor ของตัวเอง + Scenes
   - ไม่มีชื่อคนเป็นชื่อโฟลเดอร์ (nok, Yelmee, petong, kk) ของที่ไม่ใช้แต่ไม่อยากลบไปอยู่ `Assets/ตำนานบ้านดอย`
   - Pilot เปลี่ยนชื่อเป็น Ranger
   - เลิกโฟลเดอร์ Feel: แรงสั่น/เสียง/ฝุ่นย้ายไปอยู่กับเจ้าของ (ก้าวเท้า = ขา, โดนตี = Combat, ฟาด = Weapon) ไม่รวมสคริปต์ ใช้ตัวเลขเดิม
@@ -12,5 +12,5 @@
   - ทับไฟล์กับ Q-20261113-moveset-shop และ Q-20261113-result-grade-money (chatchanok0816-stack) — ผู้ใช้สั่ง 2026-12-22 ให้ทำเลยไม่ต้องรอ
   - ย้ายผ่าน AssetDatabase.MoveAsset GUID เดิมทุกไฟล์
   - การแยก RobotIKControl เป็นคลาสย่อยยังไม่ทำในรอบนี้ ต้องเสนอแผนก่อน
-- Validation: 2026-12-22 Unity 6000.3.6f1 — ย้าย 221 รายการ GUID ครบ, compile 0 error, EditMode 101/101 ผ่าน, 4 ฉากใน build และทุก prefab ไม่มี missing script, เล่น Host คนเดียว เมนู → ล็อบบี้ → คัตซีน → RobotArena → บอสตีโดน 3 ครั้ง Console 0 error, ค่าจูน FeelConfig 45 ช่องย้ายครบเลขเดิม (3 ช่องระยะเสียงเป็นค่าคงที่ใน WorldSound); ยังไม่ได้ตรวจ: PVP, Client, build จริง
+- Validation: 2026-12-22 Unity 6000.3.6f1 — ย้าย 221 รายการ GUID ครบ, compile 0 error, EditMode 101/101 ผ่าน (รันซ้ำหลังแยกตามเจ้าของ), 4 ฉากใน build และทุก prefab ไม่มี missing script, เล่น Host คนเดียว เมนู → ล็อบบี้ → คัตซีน → RobotArena → บอสตีโดน 3 ครั้ง Console 0 error, ค่าจูน FeelConfig 45 ช่องย้ายครบเลขเดิม (3 ช่องระยะเสียงเป็นค่าคงที่ใน WorldSound); หลังแยกตามเจ้าของ (65 รายการ) เล่นซ้ำถึงใน RobotArena เสียง/เอฟเฟกต์ครบ 0 error; ยังไม่ได้ตรวจ: PVP, Client, build จริง
 - Next action: ผู้ใช้สั่ง push; ขั้นถัดไปคือเสนอแผนแยก RobotIKControl (~3,100 บรรทัด + ส่วนอาวุธ) เป็นคลาสตามหน้าที่ก่อนลงมือ

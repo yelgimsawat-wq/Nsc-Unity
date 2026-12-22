@@ -17,8 +17,8 @@
 | แผนที่โค้ด: อยากแก้อะไรเปิดไฟล์ไหน, path เก่า → ใหม่ | [Code-Map.md](Code-Map.md) | ก่อนหาไฟล์หรือสร้างไฟล์ใหม่ |
 | ภาพรวมโปรเจกต์, สถาปัตยกรรมโค้ด, conventions, คำสั่ง dev, pitfalls, MCP | [../CLAUDE.md](../CLAUDE.md) | ก่อนแก้โค้ดหรือ scene |
 | class diagram ก่อนจัดโฟลเดอร์ใหม่ 2026-12-22 (ที่อยู่ไฟล์ให้ดู Code-Map) | [../ArchitectureDiagram/uml/class-packages.drawio](../ArchitectureDiagram/uml/class-packages.drawio) | งานที่กระทบโครงสร้าง class |
-| ระบบ PVP | [../Assets/_Game/Scripts/GameCore/Match/README_PVP.md](../Assets/_Game/Scripts/GameCore/Match/README_PVP.md) | งาน PVP |
-| Settings UI | [../Assets/_Game/Scripts/UI/Settings/SettingsManager_README.md](../Assets/_Game/Scripts/UI/Settings/SettingsManager_README.md) | งานหน้า Settings |
+| ระบบ PVP | [../Assets/_Game/GameCore/Scripts/Match/README_PVP.md](../Assets/_Game/GameCore/Scripts/Match/README_PVP.md) | งาน PVP |
+| Settings UI | [../Assets/_Game/UI/Scripts/Settings/SettingsManager_README.md](../Assets/_Game/UI/Scripts/Settings/SettingsManager_README.md) | งานหน้า Settings |
 | เครื่องมือ Context | [../tools/context/](../tools/context/) | `log-edit.py` (Edit Log), `board.py` (Board) |
 
 ## Snapshot (ห้ามใช้ยืนยัน runtime ปัจจุบัน)

@@ -38,15 +38,15 @@ Start every session from [README.md](README.md) (read order, Quest Board). AI ru
 
 ### Code Structure
 
-Six top folders in `Assets/_Game/Scripts/`. Where to find or tune things (Thai, for non-coders) and the old → new path table: [Context/Code-Map.md](Context/Code-Map.md).
-Never put a file directly in a top folder; use a subfolder. No folders named after people.
+Grouped by feature, not by file type: `Assets/_Game/{Robot,Monster,Ranger,World,UI,GameCore}/`, each with its own `Scripts/`, `Prefabs/`, `Art/`, `VFX/`, `Audio/`, `Resources/`, `Editor/` (only those it needs). Script paths below are inside that feature's `Scripts/`. Where to find or tune things (Thai, for non-coders) and the old → new path table: [Context/Code-Map.md](Context/Code-Map.md).
+Put every file of a feature in that feature's folder; things used by several features go to `GameCore/`. No folders named after people.
 
-`Robot/` - the live robot (prefab `Prefabs/Robot/IKRobotRig.prefab`), namespaces `Nsc.BoneLimb` + `Nsc.Robots`
+`Robot/` - the live robot (prefab `Robot/Prefabs/IKRobotRig.prefab`), namespaces `Nsc.BoneLimb` + `Nsc.Robots`
 - `Core/` - `RobotIKControl` (partial, main file ~3,100 lines; weapon part in `Weapon/`), `IKRagdoll`, `IKWeight`, `IKInput`, `Robot` (team, limb lookup, knock-down)
 - `Limb/` - `IKLimb`, `JointLimit`, `LimbNetState`, `IKDetach`, `LimbAttachment` (detach/re-attach), `LimbHealth` (`IDamageable`), `RobotLimb`, `LimbSlot`
 - `Arm/` `IKCombat` (guard + charged punch) · `Leg/` `FootstepEffect`, `KickedProp` · `Weapon/` `SlashState`, `SwingEffect` · `Combat/` `HitEffect`, `RobotBodyDamageRelay`, `LimbHitRelay`
 
-`Monster/` (`NscGame.Enemy`) - live boss prefab `Prefabs/Monster/PandaKaiju.prefab`
+`Monster/` (`NscGame.Enemy`) - live boss prefab `Monster/Prefabs/PandaKaiju.prefab`
 - `AI/EnemyController` (state machine: Idle → Walk → Roll → Attack → Dead), `Attack/` (`EnemyCombat`, `KaijuSpecials`, `EnemyUltimate`), `Health/` (`EnemyHealth`, `EnemyRagdoll`), `Movement/`, `Effect/` (`KaijuImpact`, motion lines)
 
 `Ranger/` (`Nsc.Ranger`; the drivers, formerly "Pilot") - `RangerRagdoll`, `RangerSuitColor`, `LobbyRanger` (networked lobby avatar, `Nsc.Lobby`)
@@ -60,11 +60,11 @@ Never put a file directly in a top folder; use a subfolder. No folders named aft
 - `Network/` - `SessionService` (UGS sign-in, host/join/leave, reconnect; lives for the whole app), `VoiceChat` · `Lobby/LobbyDirector`
 - `Damage/` (`Nsc.Combat`) - `Team`, `DamageInfo`, `IDamageable`, `DamageRouter` (the only way damage is applied: server-only, match gate, team hostility)
 - `Cutscene/` - `AssemblyCutscene` plays the values in `AssemblyCutsceneData` · `Camera/` (`PlayerCam`, `OrbitCamera`, `CameraShake`) · `Audio/` · `Input/`
-- `Common/SharedSettings<T>` - base for one-per-game tuning assets in `Resources/` named after the class (`FootstepEffect`, `HitEffect`, `SwingEffect`, `CameraShake`, `AssemblyCutsceneData`)
+- `Common/SharedSettings<T>` - base for one-per-game tuning assets named after the class, in the owner's `Resources/` (`FootstepEffect`, `HitEffect`, `SwingEffect`, `CameraShake`, `AssemblyCutsceneData`)
 
 `Assets/ตำนานบ้านดอย/` - retired but kept: the old physics robot (`Limbs/`, `TorsoBalance`, items; prefab `RobotContainer`), test scenes, unused scripts. Still compiled: `Robot`, `RobotLimb`, `PlayerCam`, `LimbControlBinder`, `LimbSelection` reference it. Don't add features there.
 
-Editor tools and EditMode tests live in `Assets/_Game/Editor/` (`Tests/`).
+Editor tools live in each feature's `Editor/`; shared tools and EditMode tests in `GameCore/Editor/` (`Tests/`).
 
 **Dependencies:**
 - **DOTween** (via `Assets/Plugins/Demigiant/`) - All UI animations use DOTween
@@ -234,7 +234,7 @@ Game scenes are in `Assets/_Game/Scenes/` (build list: `ProjectSettings/EditorBu
 
 ## Assets Organization
 
-- `Assets/_Game/` - Everything the game uses, by type: `Scripts/`, `Prefabs/`, `Scenes/`, `Art/`, `Audio/`, `Data/`, `Editor/`
+- `Assets/_Game/` - Everything the game uses, by feature (see Code Structure) + `Scenes/`
 - `Assets/ตำนานบ้านดอย/` - Retired robot, test scenes and unused scripts (see Code Structure)
 - `Assets/map/`, `Assets/JMO Assets/`, `Assets/Hierarchy Designer/` - Asset Store packs (environment, VFX, editor tool), kept in place
 - `Assets/Plugins/Demigiant/` - DOTween library; `Assets/TextMesh Pro/` - TMP

@@ -11,7 +11,7 @@
 | Unity | 6000.3.6f1, URP | `ProjectSettings/ProjectVersion.txt` (2026-10-09) |
 | Branch ที่ทำงาน | `refactor/class-diagram` HEAD `59762f00` "จัดโฟลเดอร์" ต่อจาก `2f7a6d6f` "แก้Code" (refactor ตาม class diagram) | `git log` (2026-10-09) |
 | โครงโฟลเดอร์ | ของที่เกมใช้อยู่ใน `Assets/_Game/` แยกตามประเภท โฟลเดอร์ชื่อคนเป็น sandbox รายละเอียดใน [../CLAUDE.md](../CLAUDE.md) หัวข้อ Code Structure และ Assets Organization | `git ls-files` (2026-10-09) |
-| EditMode tests | `Assets/_Game/Editor/Tests/` (`FallRulesTests.cs`, `ItemAuthorityTests.cs`) ผลล่าสุดที่ทราบ 101/101 | Validation ของ Q-20261009-folder-cleanup 2026-10-09 (ไม่ได้รันซ้ำใน Quest นี้) |
+| EditMode tests | `Assets/_Game/GameCore/Editor/Tests/` (`FallRulesTests.cs`, `ItemAuthorityTests.cs`) ผลล่าสุดที่ทราบ 101/101 | Validation ของ Q-20261009-folder-cleanup 2026-10-09 (ไม่ได้รันซ้ำใน Quest นี้) |
 | Play Mode หลังย้ายโฟลเดอร์ | MAPBOSS ผ่าน, Parkour และ PVP ยังไม่ได้เล่น | Validation ของ Q-20261009-folder-cleanup 2026-10-09 |
 | `dotnet build` | ใช้ไม่ได้จนกว่า Unity จะ regenerate `.csproj` (DOTween ย้ายเข้า `Assets/Plugins`) | Validation ของ Q-20261009-folder-cleanup 2026-10-09 |
 
