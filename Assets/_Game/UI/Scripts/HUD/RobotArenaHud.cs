@@ -35,6 +35,7 @@ namespace Nsc.BoneLimb
         [SerializeField] private Color warning = new Color(1f, 0.72f, 0.18f);
         [SerializeField] private Color danger = new Color(1f, 0.2f, 0.22f);
         [SerializeField] private Color panel = new Color(0.03f, 0.06f, 0.09f, 0.82f);
+        private static readonly Color CardPanel = new Color(0.03f, 0.06f, 0.09f, 0.94f); // การ์ดเลือด: ทึบขึ้น ไม่ให้สีกรอบทะลุพื้น
 
         [Header("เลือด")]
         [Tooltip("เลือดต่ำกว่านี้ (สัดส่วน) = หลอดแดงกะพริบ CRITICAL")]
@@ -61,7 +62,7 @@ namespace Nsc.BoneLimb
         [Range(0f, 1f)] [SerializeField] private float musicEndedScale = 0.35f;
 
         private static readonly string[] SlotTags = { "L-ARM", "R-ARM", "L-LEG", "R-LEG" };
-        private const float CardWidth = 330f, CardHeight = 104f, CardGap = 16f, MidGap = 56f;
+        private const float CardWidth = 250f, CardHeight = 84f, CardGap = 16f, MidGap = 56f;
 
         private class Card
         {
@@ -97,6 +98,7 @@ namespace Nsc.BoneLimb
 
         // โหมดบอส: แถบเลือดหุ่นใหญ่แถบเดียวกลางล่าง (แกนพลังงาน BossModeRules) + แถบสถานะแขนขา 4 ท่อน ไม่มีตัวเลข — การ์ด 4 ใบซ่อน
         private const float CoreBarWidth = 900f, CoreBarHeight = 44f;
+        private const float WarnY = 0.8f; // ป้ายเตือนล้ม: สูงกว่ากลางจอ ไม่บังหุ่นที่นอนอยู่
         private RectTransform coreRect;
         private HudShape coreFill, coreLag, coreFlash;
         private TMP_Text corePct, coreHit;
@@ -108,6 +110,7 @@ namespace Nsc.BoneLimb
         private Tween coreShake;
 
         // HUD วงตามภาพร่าง: HP วงใน, Spark วงนอก, ภาพเรนเจอร์ซ้ายล่าง
+        private GameObject skillRow, syncRoot; // โครงเปล่า ซ่อนไว้จนมีข้อมูลจริง (ปุ่มท่า / NEURAL SYNC)
         private HudArc hpRing, sparkRing;
         private TMP_Text ringHpText, sparkText, sparkPrompt;
         private HudShape qteShade;
@@ -233,7 +236,7 @@ namespace Nsc.BoneLimb
             else if (Time.unscaledTime > coreLagHold) coreLagValue = Mathf.MoveTowards(coreLagValue, core, 0.5f * dt);
             bool low = core <= 0.25f;
             float blink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f);
-            Color bar = core > 0.5f ? accent : core > 0.25f ? warning : danger;
+            Color bar = core > 0.25f ? accent : danger;
             if (low) bar.a = Mathf.Lerp(0.55f, 1f, blink);
             coreFill.color = bar;
             coreFill.Fill = coreShown;
@@ -275,9 +278,9 @@ namespace Nsc.BoneLimb
             Card c = cards[i];
             bool attached = control.IsLimbAttached(i), mine = control.IsLimbMine(i);
             float pct = c.health ? c.health.HpPercent : 1f;
-            Color col = pct > 0.6f ? accent : pct > lowHp ? warning : danger;
+            Color col = pct > lowHp ? accent : danger;
             coreSeg[i].color = attached ? col : new Color(danger.r, danger.g, danger.b, Mathf.Lerp(0.18f, 0.5f, blink));
-            string tag = SlotTags[i] + (!attached ? (mine ? "  OFF — HOLD [R]" : "  OFF") : "");
+            string tag = SlotTags[i] + (!attached ? (mine ? "  OFF [R]" : "  OFF") : "");
             if (coreSegTag[i].text != tag) coreSegTag[i].text = tag;
             coreSegTag[i].color = !attached ? danger : mine ? accent : new Color(0.75f, 0.82f, 0.88f);
         }
@@ -312,7 +315,7 @@ namespace Nsc.BoneLimb
 
             bool low = attached && pct <= lowHp;
             float blink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f);
-            Color bar = pct > 0.6f ? accent : pct > lowHp ? warning : danger;
+            Color bar = pct > lowHp ? (mine ? accent : new Color(0.82f, 0.88f, 0.94f)) : danger; // ฟ้า = ของเรา, เทาขาว = ของคนอื่น, แดง = อันตราย
             if (low) bar.a = Mathf.Lerp(0.55f, 1f, blink);
             c.fill.color = bar;
             c.fill.Fill = attached ? c.shown : 0f;
@@ -327,17 +330,18 @@ namespace Nsc.BoneLimb
             if (!attached)
             {
                 float wait = control.ReattachCooldown(i);
-                status = wait > 0f ? $"DETACHED  {wait:0.0}s" : mine ? "DETACHED  HOLD [R]" : "DETACHED";
+                status = wait > 0f ? $"OFF  {wait:0.0}s" : mine ? "OFF  HOLD [R]" : "OFF";
             }
             else status = low ? "CRITICAL" : "";
             if (status != c.shownStatus) { c.shownStatus = status; c.status.text = status; }
+            c.player.enabled = status.Length == 0; // สถานะเข้าแทนที่ชื่อผู้เล่นในแถวบน (การ์ดเล็ก)
             c.status.color = !attached ? new Color(danger.r, danger.g, danger.b, Mathf.Lerp(0.6f, 1f, blink)) : danger;
 
             c.flashT = Mathf.MoveTowards(c.flashT, 0f, dt * 3.5f);
             c.flash.color = new Color(danger.r, danger.g, danger.b, c.flashT * 0.55f);
             Color edge = !attached ? new Color(danger.r, danger.g, danger.b, 0.85f) : mine ? accent : new Color(1f, 1f, 1f, 0.14f);
             c.frame.color = Color.Lerp(edge, Color.white, c.flashT * 0.8f);
-            c.back.color = attached ? panel : new Color(0.22f, 0.03f, 0.05f, 0.85f);
+            c.back.color = attached ? CardPanel : new Color(0.22f, 0.03f, 0.05f, 0.92f);
             c.tag.color = mine ? accent : new Color(0.75f, 0.82f, 0.88f);
 
             c.damageT = Mathf.MoveTowards(c.damageT, 0f, dt);
@@ -402,7 +406,7 @@ namespace Nsc.BoneLimb
                          : voted ? "WAITING FOR TEAM TO PRESS [Q]"
                          : ""; // ปุ่ม Q บอกอยู่แล้ว
             keyRect.gameObject.SetActive(legs && !voted);
-            keyRect.localScale = Vector3.one * (1f + 0.1f * pulse);
+            keyRect.localScale = Vector3.one * (1f + 0.06f * pulse);
             warnKey.color = Color.Lerp(Color.white, danger, pulse * 0.4f);
 
             bool team = control.IsOnline && need > 1;
@@ -414,7 +418,7 @@ namespace Nsc.BoneLimb
             }
             if (team) // ช่องที่ใช้อยู่กลางจอ
                 for (int i = 0; i < need && i < votePips.Length; i++)
-                    votePips[i].rectTransform.anchoredPosition = new Vector2((i - (need - 1) * 0.5f) * 40f, -114f);
+                    votePips[i].rectTransform.anchoredPosition = new Vector2((i - (need - 1) * 0.5f) * 40f, -66f);
             warnVotes.text = team ? $"READY {votes}/{need}" : "";
         }
 
@@ -423,8 +427,8 @@ namespace Nsc.BoneLimb
             fallFlash = 1f;
             alarmTimer = 0f;
             if (warnPop != null && warnPop.IsActive()) warnPop.Kill(false);
-            warnRect.localScale = Vector3.one * 1.25f;
-            warnPop = warnRect.DOScale(Vector3.one, 0.35f).SetEase(Ease.OutBack).SetUpdate(true);
+            warnRect.localScale = Vector3.one * 0.96f;
+            warnPop = warnRect.DOScale(Vector3.one, 0.22f).SetEase(Ease.OutCubic).SetUpdate(true);
         }
 
         private void RefreshNames()
@@ -444,6 +448,7 @@ namespace Nsc.BoneLimb
                         foreach (SelectionPlayer p in players)
                             if (p.clientId == id) { name = p.playerName.ToString(); break; }
                 }
+                if (name.Length > 9) name = name.Substring(0, 8) + "…";
                 if (control.IsLimbMine(i) && name != "YOU") name = "» " + name;
                 if (name == cards[i].shownName) continue;
                 cards[i].shownName = name;
@@ -505,67 +510,95 @@ namespace Nsc.BoneLimb
 
         private void BuildRingHud(Transform parent)
         {
+            // ช่องภาพตัวละคร 200×200 — ใส่ rangerPortrait (Sprite) ภายหลังได้ ถ้าว่างโชว์กรอบเปล่า ไม่วาดรูปด้วยโค้ด
             var frame = new GameObject("RangerPortrait", typeof(RectTransform));
             var portrait = (RectTransform)frame.transform;
             portrait.SetParent(parent, false);
             portrait.anchorMin = portrait.anchorMax = portrait.pivot = Vector2.zero;
             portrait.anchoredPosition = new Vector2(36f, 34f);
-            portrait.sizeDelta = new Vector2(210f, 220f);
+            portrait.sizeDelta = new Vector2(200f, 200f);
             Shape(portrait, "PortraitBack", Vector2.zero, portrait.sizeDelta, panel);
-            Shape(portrait, "PortraitEdge", new Vector2(0f, 216f), new Vector2(210f, 4f), accent);
+            Shape(portrait, "PortraitEdge", new Vector2(0f, 196f), new Vector2(200f, 4f), accent);
             if (rangerPortrait)
             {
                 Image picture = New<Image>(portrait, "Ranger", Vector2.zero, Vector2.one,
-                    new Vector2(8f, 28f), new Vector2(-8f, -12f));
+                    new Vector2(8f, 34f), new Vector2(-8f, -12f));
                 picture.sprite = rangerPortrait;
                 picture.preserveAspect = true;
             }
-            else
-            {
-                HudArc head = New<HudArc>(portrait, "RangerHead", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-                Place(head.rectTransform, new Vector2(65f, 104f), new Vector2(80f, 80f));
-                head.Thickness = 40f;
-                head.color = new Color(0.82f, 0.9f, 0.96f);
-                HudShape body = Shape(portrait, "RangerBody", new Vector2(46f, 30f), new Vector2(118f, 76f), accent);
-                body.slant = 0.12f;
-                Shape(portrait, "RangerVisor", new Vector2(80f, 135f), new Vector2(50f, 13f), panel);
-            }
+            else Shape(portrait, "PortraitEmpty", new Vector2(8f, 34f), new Vector2(184f, 154f), new Color(1f, 1f, 1f, 0.05f));
             TMP_Text portraitName = Tmp(portrait, "RangerLabel", bodyFont, 20f, TextAlignmentOptions.Center,
-                new Vector2(8f, 4f), new Vector2(194f, 28f));
+                new Vector2(8f, 4f), new Vector2(184f, 28f));
             portraitName.text = "RANGER";
             portraitName.color = accent;
+
+            BuildFutureSlots(parent);
 
             var circle = new GameObject("HpSparkRings", typeof(RectTransform));
             RectTransform rt = (RectTransform)circle.transform;
             rt.SetParent(parent, false);
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
             rt.anchoredPosition = new Vector2(-36f, 30f);
-            rt.sizeDelta = new Vector2(260f, 264f);
+            rt.sizeDelta = new Vector2(260f, 296f);
             Shape(rt, "RingPanel", Vector2.zero, rt.sizeDelta, panel);
 
             HudArc outerBack = New<HudArc>(rt, "SparkBack", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-            Place(outerBack.rectTransform, new Vector2(15f, 17f), new Vector2(230f, 230f));
+            Place(outerBack.rectTransform, new Vector2(15f, 49f), new Vector2(230f, 230f));
             outerBack.Thickness = 12f;
             outerBack.color = new Color(1f, 1f, 1f, 0.12f);
             sparkRing = New<HudArc>(rt, "Spark", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-            Place(sparkRing.rectTransform, new Vector2(15f, 17f), new Vector2(230f, 230f));
+            Place(sparkRing.rectTransform, new Vector2(15f, 49f), new Vector2(230f, 230f));
             sparkRing.Thickness = 13f;
             sparkRing.color = warning;
 
             HudArc innerBack = New<HudArc>(rt, "HpBack", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-            Place(innerBack.rectTransform, new Vector2(39f, 41f), new Vector2(182f, 182f));
+            Place(innerBack.rectTransform, new Vector2(39f, 73f), new Vector2(182f, 182f));
             innerBack.Thickness = 18f;
             innerBack.color = new Color(1f, 1f, 1f, 0.12f);
             hpRing = New<HudArc>(rt, "Hp", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-            Place(hpRing.rectTransform, new Vector2(39f, 41f), new Vector2(182f, 182f));
+            Place(hpRing.rectTransform, new Vector2(39f, 73f), new Vector2(182f, 182f));
             hpRing.Thickness = 19f;
             hpRing.color = accent;
             ringHpText = Tmp(rt, "HpPct", headFont, 45f, TextAlignmentOptions.Center,
-                new Vector2(51f, 106f), new Vector2(158f, 54f));
-            sparkText = Tmp(rt, "SparkPct", bodyFont, 22f, TextAlignmentOptions.Center,
-                new Vector2(50f, 76f), new Vector2(160f, 30f));
+                new Vector2(51f, 138f), new Vector2(158f, 54f));
+            sparkText = Tmp(rt, "SparkPct", bodyFont, 18f, TextAlignmentOptions.Center,
+                new Vector2(50f, 112f), new Vector2(160f, 26f));
             sparkPrompt = Tmp(rt, "UltimatePrompt", bodyFont, 18f, TextAlignmentOptions.Center,
-                new Vector2(28f, 4f), new Vector2(204f, 32f));
+                new Vector2(28f, 8f), new Vector2(204f, 32f));
+        }
+
+        // โครงเปล่า: ปุ่มท่า 3 ช่อง (ซ้ายวง HP) + NEURAL SYNC (บนซ้าย) — ซ่อนไว้ ยังไม่มีข้อมูลจริงให้โชว์ (ห้ามใส่ค่าปลอม)
+        private void BuildFutureSlots(Transform parent)
+        {
+            skillRow = new GameObject("SkillKeys", typeof(RectTransform));
+            var row = (RectTransform)skillRow.transform;
+            row.SetParent(parent, false);
+            row.anchorMin = row.anchorMax = row.pivot = new Vector2(1f, 0f);
+            row.anchoredPosition = new Vector2(-312f, 30f);
+            row.sizeDelta = new Vector2(3f * 72f + 2f * 10f, 72f);
+            for (int i = 0; i < 3; i++)
+            {
+                HudShape chip = Shape(row, "Key" + (i + 1), new Vector2(i * 82f, 0f), new Vector2(72f, 72f), panel);
+                chip.slant = 0.12f;
+                TMP_Text key = Tmp(chip.transform, "Label", headFont, 26f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(72f, 72f));
+                key.text = (i + 1).ToString();
+                key.color = accent;
+            }
+            skillRow.SetActive(false);
+
+            syncRoot = new GameObject("NeuralSync", typeof(RectTransform));
+            var sync = (RectTransform)syncRoot.transform;
+            sync.SetParent(parent, false);
+            sync.anchorMin = sync.anchorMax = sync.pivot = new Vector2(0f, 1f);
+            sync.anchoredPosition = new Vector2(36f, -28f);
+            sync.sizeDelta = new Vector2(360f, 56f);
+            Shape(sync, "Back", Vector2.zero, sync.sizeDelta, panel);
+            TMP_Text label = Tmp(sync, "Label", bodyFont, 18f, TextAlignmentOptions.BottomLeft, new Vector2(14f, 28f), new Vector2(300f, 24f));
+            label.text = "NEURAL SYNC";
+            label.characterSpacing = 4f;
+            label.color = accent;
+            Shape(sync, "BarBack", new Vector2(14f, 10f), new Vector2(332f, 12f), new Color(1f, 1f, 1f, 0.12f));
+            syncRoot.SetActive(false);
         }
 
         private void BuildQte(Transform parent)
@@ -617,7 +650,7 @@ namespace Nsc.BoneLimb
             Team team = control.Robot != null ? control.Robot.GetTeam() : Team.None;
             float spark = session != null ? session.Spark01(team) : 0f;
             hpRing.Fill = hp;
-            hpRing.color = hp > 0.5f ? accent : hp > 0.25f ? warning : danger;
+            hpRing.color = hp > 0.25f ? accent : danger;
             sparkRing.Fill = spark;
             sparkRing.color = spark >= 1f ? Color.Lerp(warning, Color.white,
                 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f)) : warning;
@@ -681,7 +714,7 @@ namespace Nsc.BoneLimb
             name.text = "ROBOT";
             name.characterSpacing = 10f;
             name.color = accent;
-            corePct = Tmp(t, "Pct", headFont, 64f, TextAlignmentOptions.BottomRight, new Vector2(CoreBarWidth - 260f, 84f), new Vector2(300f, 72f));
+            corePct = Tmp(t, "Pct", headFont, 46f, TextAlignmentOptions.BottomRight, new Vector2(CoreBarWidth - 260f, 88f), new Vector2(300f, 44f));
 
             Shape(t, "BarBack", new Vector2(x, barY), new Vector2(CoreBarWidth, CoreBarHeight), new Color(1f, 1f, 1f, 0.07f));
             coreLag = Shape(t, "BarLag", new Vector2(x, barY), new Vector2(CoreBarWidth, CoreBarHeight), new Color(1f, 0.92f, 0.85f, 0.85f));
@@ -723,20 +756,20 @@ namespace Nsc.BoneLimb
             Transform t = card.rect;
 
             card.frame = Shape(t, "Frame", new Vector2(-3f, -3f), new Vector2(CardWidth + 6f, CardHeight + 6f), Color.white);
-            card.back = Shape(t, "Back", Vector2.zero, new Vector2(CardWidth, CardHeight), panel);
+            card.back = Shape(t, "Back", Vector2.zero, new Vector2(CardWidth, CardHeight), CardPanel);
             Shape(t, "Stripe", new Vector2(4f, CardHeight - 6f), new Vector2(CardWidth * 0.42f, 3f), new Color(1f, 1f, 1f, 0.08f));
 
-            // แถวบน: ชื่อชิ้น | ชื่อผู้เล่น — แถวกลาง: สถานะ — แถวล่าง: หลอดเลือด + ตัวเลข
-            card.tag = Tmp(t, "Tag", headFont, 30f, TextAlignmentOptions.BottomLeft, new Vector2(30f, 60f), new Vector2(110f, 38f));
+            // แถวบน: ชื่อชิ้น | ชื่อผู้เล่น หรือสถานะ (OFF / CRITICAL แทนที่ชื่อ) — แถวล่าง: หลอดเลือด + ตัวเลข (ตัวอักษรไม่ต่ำกว่า 18)
+            card.tag = Tmp(t, "Tag", headFont, 26f, TextAlignmentOptions.BottomLeft, new Vector2(22f, 46f), new Vector2(90f, 32f));
             card.tag.text = SlotTags[index];
-            card.tag.characterSpacing = 4f;
-            card.player = Legacy(t, "Player", 20, TextAnchor.LowerRight, new Vector2(140f, 64f), new Vector2(CardWidth - 152f, 30f));
+            card.tag.characterSpacing = 3f;
+            card.player = Legacy(t, "Player", 18, TextAnchor.LowerRight, new Vector2(104f, 48f), new Vector2(CardWidth - 116f, 26f));
             card.player.text = "—";
-            card.status = Tmp(t, "Status", bodyFont, 14f, TextAlignmentOptions.BottomLeft, new Vector2(24f, 42f), new Vector2(260f, 18f));
-            card.status.characterSpacing = 3f;
+            card.status = Tmp(t, "Status", bodyFont, 18f, TextAlignmentOptions.BottomRight, new Vector2(88f, 48f), new Vector2(CardWidth - 100f, 26f));
+            card.status.characterSpacing = 1f;
 
             // หลอดเลือด: พื้น → หลอดดาเมจค้าง → หลอดจริง → ร่องแบ่งช่อง
-            const float barX = 14f, barY = 14f, barH = 24f, barW = CardWidth - 120f;
+            const float barX = 14f, barY = 12f, barH = 22f, barW = CardWidth - 28f - 76f;
             Shape(t, "BarBack", new Vector2(barX, barY), new Vector2(barW, barH), new Color(1f, 1f, 1f, 0.07f));
             card.trail = Shape(t, "BarTrail", new Vector2(barX, barY), new Vector2(barW, barH), new Color(1f, 0.92f, 0.85f, 0.85f));
             card.fill = Shape(t, "BarFill", new Vector2(barX, barY), new Vector2(barW, barH), accent);
@@ -744,9 +777,9 @@ namespace Nsc.BoneLimb
             for (int s = 1; s < Mathf.Max(1, segments); s++)
                 Shape(t, "Gap", new Vector2(barX + span * s / segments - 1.5f, barY), new Vector2(3f + barH * 0.25f, barH), new Color(0.03f, 0.06f, 0.09f, 0.9f));
 
-            card.hp = Tmp(t, "Hp", headFont, 36f, TextAlignmentOptions.BottomRight, new Vector2(CardWidth - 104f, 6f), new Vector2(66f, 44f));
-            card.max = Tmp(t, "Max", bodyFont, 14f, TextAlignmentOptions.BottomLeft, new Vector2(CardWidth - 36f, 12f), new Vector2(40f, 20f));
-            card.max.color = new Color(1f, 1f, 1f, 0.5f);
+            card.hp = Tmp(t, "Hp", headFont, 30f, TextAlignmentOptions.BottomRight, new Vector2(CardWidth - 82f, 6f), new Vector2(70f, 38f));
+            card.max = Tmp(t, "Max", bodyFont, 18f, TextAlignmentOptions.BottomLeft, new Vector2(CardWidth - 36f, 12f), new Vector2(40f, 20f));
+            card.max.gameObject.SetActive(false); // ค่าเลือดสูงสุดไม่โชว์ (การ์ดเล็ก) — คงฟิลด์ไว้ให้โค้ดเดิมไม่พัง
 
             card.flash = Shape(t, "Flash", Vector2.zero, new Vector2(CardWidth, CardHeight), Color.clear);
             card.damage = Tmp(t, "Damage", headFont, 30f, TextAlignmentOptions.Center, new Vector2(CardWidth - 40f, CardHeight + 6f), new Vector2(100f, 40f));
@@ -761,52 +794,53 @@ namespace Nsc.BoneLimb
             var go = new GameObject("DownWarning", typeof(RectTransform), typeof(CanvasGroup));
             warnRect = (RectTransform)go.transform;
             warnRect.SetParent(parent, false);
-            warnRect.anchorMin = warnRect.anchorMax = new Vector2(0.5f, 0.66f);
-            warnRect.sizeDelta = new Vector2(900f, 220f);
+            warnRect.anchorMin = warnRect.anchorMax = new Vector2(0.5f, WarnY);
+            warnRect.sizeDelta = new Vector2(800f, 96f);
             warn = go.GetComponent<CanvasGroup>();
             warn.alpha = 0f;
 
-            var plate = New<HudShape>(warnRect, "Plate", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-400f, -24f), new Vector2(400f, 110f));
-            plate.slant = 0.2f;
-            plate.color = new Color(0.12f, 0f, 0.02f, 0.72f);
-            var edge = New<HudShape>(warnRect, "Edge", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-373f, 104f), new Vector2(400f, 110f));
+            // แถบเดียว 800×96: เส้นแดงซ้าย | ชื่อสถานะ + คำอธิบาย | ปุ่ม Q ขวา
+            var plate = New<HudShape>(warnRect, "Plate", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-400f, -48f), new Vector2(400f, 48f));
+            plate.slant = 0.12f;
+            plate.color = new Color(0.12f, 0f, 0.02f, 0.78f);
+            var edge = New<HudShape>(warnRect, "Edge", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-400f, -48f), new Vector2(-392f, 48f));
             edge.slant = 0f;
             edge.color = danger;
 
-            warnTitle = Tmp(warnRect, "Title", headFont, 72f, TextAlignmentOptions.Center, new Vector2(0f, 0f), new Vector2(900f, 90f));
-            Center(warnTitle.rectTransform, new Vector2(0f, 62f));
-            warnTitle.characterSpacing = 18f;
+            warnTitle = Tmp(warnRect, "Title", headFont, 52f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(560f, 64f));
+            Center(warnTitle.rectTransform, new Vector2(-70f, 14f));
+            warnTitle.characterSpacing = 12f;
             warnTitle.color = danger;
             warnTitle.fontStyle = FontStyles.Bold;
 
-            warnSub = Tmp(warnRect, "Sub", bodyFont, 24f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(900f, 44f));
-            warnSub.characterSpacing = 4f;
-            Center(warnSub.rectTransform, new Vector2(0f, 2f));
+            warnSub = Tmp(warnRect, "Sub", bodyFont, 20f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(620f, 32f));
+            warnSub.characterSpacing = 2f;
+            Center(warnSub.rectTransform, new Vector2(-70f, -26f));
             warnSub.color = Color.white;
 
             // ปุ่ม Q แบบคีย์แคป
             var key = new GameObject("KeyQ", typeof(RectTransform));
             keyRect = (RectTransform)key.transform;
             keyRect.SetParent(warnRect, false);
-            Center(keyRect, new Vector2(0f, -62f));
-            keyRect.sizeDelta = new Vector2(70f, 70f);
-            var keyEdge = Shape(keyRect, "Edge", new Vector2(-3f, -3f), new Vector2(76f, 76f), Color.white);
+            Center(keyRect, new Vector2(325f, 0f));
+            keyRect.sizeDelta = new Vector2(64f, 64f);
+            var keyEdge = Shape(keyRect, "Edge", new Vector2(-3f, -3f), new Vector2(70f, 70f), Color.white);
             keyEdge.slant = 0f;
-            var keyBack = Shape(keyRect, "Back", Vector2.zero, new Vector2(70f, 70f), new Color(0.08f, 0.02f, 0.03f, 0.95f));
+            var keyBack = Shape(keyRect, "Back", Vector2.zero, new Vector2(64f, 64f), new Color(0.08f, 0.02f, 0.03f, 0.95f));
             keyBack.slant = 0f;
-            warnKey = Tmp(keyRect, "Q", headFont, 44f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(70f, 70f));
+            warnKey = Tmp(keyRect, "Q", headFont, 40f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(64f, 64f));
             Center(warnKey.rectTransform, Vector2.zero);
             warnKey.text = "Q";
 
-            // โหวตลุก: ช่องละคน เติมเต็ม = กด Q แล้ว
+            // โหวตลุก: ช่องละคน เติมเต็ม = กด Q แล้ว (ใต้แถบ)
             for (int i = 0; i < votePips.Length; i++)
             {
                 votePips[i] = Shape(warnRect, "Vote", Vector2.zero, new Vector2(30f, 14f), Color.clear);
-                Center(votePips[i].rectTransform, new Vector2((i - (votePips.Length - 1) * 0.5f) * 40f, -114f));
+                Center(votePips[i].rectTransform, new Vector2((i - (votePips.Length - 1) * 0.5f) * 40f, -66f));
             }
-            warnVotes = Tmp(warnRect, "Votes", bodyFont, 16f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(400f, 28f));
-            warnVotes.characterSpacing = 4f;
-            Center(warnVotes.rectTransform, new Vector2(0f, -140f));
+            warnVotes = Tmp(warnRect, "Votes", bodyFont, 18f, TextAlignmentOptions.Center, Vector2.zero, new Vector2(400f, 28f));
+            warnVotes.characterSpacing = 3f;
+            Center(warnVotes.rectTransform, new Vector2(0f, -92f));
             warnVotes.color = new Color(1f, 1f, 1f, 0.85f);
         }
 
@@ -840,7 +874,7 @@ namespace Nsc.BoneLimb
 
             bool enraged = pct <= 0.5f; // KaijuSpecials.enrageHpRatio — ครึ่งหลังไคจูดุขึ้น
             float blink = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 8f);
-            bossFill.color = enraged ? Color.Lerp(danger, new Color(1f, 0.45f, 0.1f), blink * 0.5f) : new Color(0.95f, 0.25f, 0.2f);
+            bossFill.color = enraged ? Color.Lerp(danger, new Color(1f, 0.55f, 0.5f), blink * 0.5f) : danger; // แดงล้วน (ไม่ใช้เหลือง/ส้ม)
             bossRage.alpha = enraged ? Mathf.Lerp(0.5f, 1f, blink) : 0f;
             bossFlashT = Mathf.MoveTowards(bossFlashT, 0f, dt * 4f);
             bossFlash.color = new Color(1f, 1f, 1f, bossFlashT * 0.45f);
@@ -856,25 +890,26 @@ namespace Nsc.BoneLimb
             bossRect.SetParent(parent, false);
             bossRect.anchorMin = bossRect.anchorMax = new Vector2(0.5f, 1f);
             bossRect.pivot = new Vector2(0.5f, 1f);
-            bossRect.sizeDelta = new Vector2(BossBarWidth + 40f, 110f);
+            bossRect.sizeDelta = new Vector2(BossBarWidth + 40f, 78f);
             bossRect.anchoredPosition = bossHome = new Vector2(0f, -28f);
             bossGroup = go.GetComponent<CanvasGroup>();
             bossGroup.alpha = 0f;
             Transform t = bossRect;
 
-            const float x = 20f, y = 14f, h = 30f;
-            Shape(t, "Back", new Vector2(0f, 0f), new Vector2(BossBarWidth + 40f, 62f), panel);
-            Shape(t, "Edge", new Vector2(10f, 60f), new Vector2(BossBarWidth * 0.5f, 3f), danger);
-            var name = Tmp(t, "Name", headFont, 34f, TextAlignmentOptions.BottomLeft, new Vector2(24f, 62f), new Vector2(500f, 44f));
+            // แถบแดงสีเดียว: ชื่อ + ตัวเลขแถวบน, หลอดบาง 22px แถวล่าง
+            const float x = 20f, y = 12f, h = 22f;
+            Shape(t, "Back", new Vector2(0f, 0f), new Vector2(BossBarWidth + 40f, 78f), panel);
+            Shape(t, "Edge", new Vector2(0f, 75f), new Vector2(BossBarWidth + 40f, 3f), danger);
+            var name = Tmp(t, "Name", headFont, 26f, TextAlignmentOptions.BottomLeft, new Vector2(24f, 40f), new Vector2(380f, 34f));
             name.text = "PANDA KAIJU";
-            name.characterSpacing = 10f;
+            name.characterSpacing = 8f;
             name.color = danger;
-            bossRage = Tmp(t, "Rage", bodyFont, 16f, TextAlignmentOptions.BottomLeft, new Vector2(300f, 68f), new Vector2(200f, 24f));
+            bossRage = Tmp(t, "Rage", bodyFont, 18f, TextAlignmentOptions.BottomLeft, new Vector2(340f, 42f), new Vector2(200f, 26f));
             bossRage.text = "ENRAGED";
-            bossRage.characterSpacing = 6f;
-            bossRage.color = warning;
+            bossRage.characterSpacing = 5f;
+            bossRage.color = Color.white;
             bossRage.alpha = 0f;
-            bossHp = Tmp(t, "Hp", headFont, 32f, TextAlignmentOptions.BottomRight, new Vector2(BossBarWidth - 240f, 62f), new Vector2(280f, 44f));
+            bossHp = Tmp(t, "Hp", headFont, 26f, TextAlignmentOptions.BottomRight, new Vector2(BossBarWidth - 240f, 40f), new Vector2(280f, 34f));
             bossHp.richText = true;
 
             Shape(t, "BarBack", new Vector2(x, y), new Vector2(BossBarWidth, h), new Color(1f, 1f, 1f, 0.07f));
@@ -884,7 +919,7 @@ namespace Nsc.BoneLimb
             float span = BossBarWidth - h * 0.25f;
             for (int s = 1; s < seg; s++)
                 Shape(t, "Gap", new Vector2(x + span * s / seg - 1.5f, y), new Vector2(3f + h * 0.25f, h), new Color(0.03f, 0.06f, 0.09f, 0.9f));
-            Shape(t, "Half", new Vector2(x + span * 0.5f - 2f, y - 6f), new Vector2(4f + h * 0.25f, h + 12f), new Color(1f, 1f, 1f, 0.7f)); // ขีดครึ่ง = เริ่มดุ
+            Shape(t, "Half", new Vector2(x + span * 0.5f - 2f, y - 4f), new Vector2(4f + h * 0.25f, h + 8f), new Color(1f, 1f, 1f, 0.7f)); // ขีดครึ่ง = เริ่มดุ
             bossFlash = Shape(t, "Flash", new Vector2(x, y), new Vector2(BossBarWidth, h), Color.clear);
         }
 

@@ -43,6 +43,39 @@ namespace Nsc.Robots
         [Tooltip("pitch ของเสียงเหล็กตอนกันได้ — สูงกว่าโดนเข้าตัว = ดังกริ๊ง ไม่ใช่ตูม")]
         public Vector2 blockHitPitch = new Vector2(1.3f, 1.5f);
 
+        [Header("ลายแตกการ์ตูนตรงจุดกระทบ (หันเข้ากล้อง)")]
+        [Tooltip("ปิด = เหลือประกายไฟแบบเดิม")]
+        public bool comicBurst = true;
+        public Material burstMaterial;
+        [Tooltip("เศษแหลมกระเด็น + เส้นลมสะบัด")]
+        public Material spikeMaterial;
+        [Tooltip("ดาเมจตั้งแต่ค่านี้ = ระดับกลาง (หนัก = heavyHitDamage)")]
+        public float mediumHitDamage = 18f;
+        [Tooltip("ขนาดลาย (ม.) เบา / กลาง / หนัก")]
+        public Vector3 burstSize = new Vector3(4f, 6f, 9f);
+        [Tooltip("เด้งขยายแล้วหายในกี่วินาที")]
+        public float burstLife = 0.2f;
+        [Tooltip("เศษแหลมกระเด็น ระดับกลาง / หนัก (เบา = ไม่มี)")]
+        public Vector2Int burstShards = new Vector2Int(5, 10);
+        public float shardSpeed = 30f;
+        public float shardSize = 0.5f;
+        [Tooltip("กันหมัดได้ = ลายเบาย่อเหลือเท่านี้")]
+        [Range(0f, 1f)] public float blockBurstScale = 0.55f;
+
+        [Header("เส้นลมสะบัดตามมือ/เท้าที่พุ่งเร็ว (ทุกเครื่อง — ดูจากตำแหน่งที่ซิงก์อยู่แล้ว)")]
+        public bool strikeStreak = true;
+        [Tooltip("ความเร็วปลายแขนเทียบไหล่ (เท่าของความยาวแขนต่อวินาที) ที่เริ่มมีเส้น — หมัดเบาพุ่งสูงสุด ≈ 4.7, ชาร์จเต็ม ≈ 9 (คำนวณจาก IKCombat ยังไม่ได้วัดจากการต่อยจริง)")]
+        public float streakMinSpeed = 3f;
+        [Tooltip("เกณฑ์ของขา (เท่าของความยาวขาต่อวินาที) — ถีบ ≈ 6, ก้าวเดินไม่ควรถึง")]
+        public float legStreakMinSpeed = 4.5f;
+        [Tooltip("เส้นยาวตามหลังกี่วินาที (เร็ว = ยาว)")]
+        public float streakTime = 0.16f;
+        [Tooltip("ความกว้างหัวเส้น (เท่าของความยาวแขน)")]
+        public float streakWidth = 0.45f;
+
+        /// <summary>ระหว่างคัตซีน (AssemblyCutscene ตั้ง) — ปิดลายแตกและเส้นลม เหลือประกายไฟ/เสียง/สั่นเดิม (ควันลงพื้นอยู่ที่ FootstepEffect.PlayLandingHaze)</summary>
+        public static bool ComicSuppressed;
+
         /// <summary>หมัด/เตะ/ดาบเข้าเป้า หรือบอสตีโดนหุ่น — surfaceNormal ชี้ออกจากผิวที่โดน (ทางที่ประกายไฟกระเด็น)</summary>
         public static void Play(Vector3 position, Vector3 surfaceNormal, float damage)
         {
@@ -59,6 +92,7 @@ namespace Nsc.Robots
             WorldSound.Play(clips, position, config.hitVolume, heavy ? config.heavyHitPitch : config.hitPitch);
             if (heavy) WorldSound.Play(config.heavyHitBoomClips, position, config.heavyHitBoomVolume, config.heavyHitBoomPitch);
             SpawnSparks(config, position, surfaceNormal, heavy ? config.heavySparkCount : config.lightSparkCount, heavy);
+            SpawnBurst(config, position, heavy ? 2 : damage >= config.mediumHitDamage ? 1 : 0, 1f);
         }
 
         /// <summary>
@@ -75,6 +109,94 @@ namespace Nsc.Robots
             WorldSound.Play(config.blockHitClips, position, config.blockHitVolume, config.hitPitch);
             WorldSound.Play(config.lightHitClips, position, config.blockHitVolume, config.blockHitPitch);
             SpawnSparks(config, position, surfaceNormal, config.lightSparkCount, false);
+            SpawnBurst(config, position, 0, config.blockBurstScale);
+        }
+
+        // ลายแตกทรงแหลมก้อนเดียว เด้งขยายแล้วหาย + เศษแหลมกระเด็น (ระดับกลาง/หนัก) — level 0 เบา / 1 กลาง / 2 หนัก
+        private static void SpawnBurst(HitEffect config, Vector3 position, int level, float scale)
+        {
+            if (ComicSuppressed || !config.comicBurst || config.burstMaterial == null || scale <= 0f) return;
+
+            float size = (level == 2 ? config.burstSize.z : level == 1 ? config.burstSize.y : config.burstSize.x) * scale;
+            // ยกออกมาทางกล้องนิดหนึ่ง ไม่ให้จมในผิวเกราะที่โดน
+            Camera cam = Camera.main;
+            if (cam != null) position += (cam.transform.position - position).normalized * (size * 0.3f);
+
+            ParticleSystem burst = NewBurst("HitBurst", position, Quaternion.identity, config.burstMaterial, level == 2 ? 2 : 1);
+            ParticleSystem.MainModule main = burst.main;
+            main.duration = 0.05f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(config.burstLife * 0.85f, config.burstLife * 1.15f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.8f, size);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            ParticleSystem.ShapeModule shape = burst.shape;
+            shape.enabled = false;
+            SizeCurve(burst, new Keyframe(0f, 0.6f), new Keyframe(0.3f, 1.15f), new Keyframe(1f, 0.95f));
+            FadeOut(burst, 0.55f);
+            burst.Play();
+
+            int shards = level == 2 ? config.burstShards.y : level == 1 ? config.burstShards.x : 0;
+            if (shards <= 0 || config.spikeMaterial == null) return;
+            ParticleSystem spikes = NewBurst("HitBurstShards", position, Quaternion.identity, config.spikeMaterial, shards);
+            ParticleSystem.MainModule sm = spikes.main;
+            sm.duration = 0.05f;
+            sm.startLifetime = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
+            sm.startSpeed = new ParticleSystem.MinMaxCurve(config.shardSpeed * 0.6f, config.shardSpeed * (level == 2 ? 1.3f : 1f));
+            sm.startSize = new ParticleSystem.MinMaxCurve(config.shardSize * 0.6f, config.shardSize * (level == 2 ? 1.4f : 1f));
+            ParticleSystem.ShapeModule ss = spikes.shape;
+            ss.shapeType = ParticleSystemShapeType.Sphere;
+            ss.radius = size * 0.15f;
+            Stretch(spikes, 5f);
+            FadeOut(spikes, 0.5f);
+            spikes.Play();
+        }
+
+        // ระบบอนุภาคแบบยิงครั้งเดียว ลบตัวเองเมื่อจบ (ไม่ค้างในฉาก)
+        private static ParticleSystem NewBurst(string name, Vector3 position, Quaternion rotation, Material material, int count)
+        {
+            var go = new GameObject(name);
+            go.transform.SetPositionAndRotation(position, rotation);
+            ParticleSystem ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ParticleSystem.MainModule main = ps.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = count + 2;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            return ps;
+        }
+
+        private static void SizeCurve(ParticleSystem ps, params Keyframe[] keys)
+        {
+            ParticleSystem.SizeOverLifetimeModule size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(keys));
+        }
+
+        // คงความทึบเต็มจน fadeFrom ของอายุ แล้วจางหาย — ลายการ์ตูนไม่ควรจางตั้งแต่แรก
+        private static void FadeOut(ParticleSystem ps, float fadeFrom)
+        {
+            ParticleSystem.ColorOverLifetimeModule fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, fadeFrom), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+        }
+
+        // อนุภาคยืดตามทิศที่พุ่ง — ภาพ ComicSpike หัวอยู่ซ้าย
+        private static void Stretch(ParticleSystem ps, float length)
+        {
+            ParticleSystemRenderer renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.lengthScale = length;
+            renderer.velocityScale = 0f;
         }
 
         private static void SpawnSparks(HitEffect config, Vector3 position, Vector3 normal, int count, bool heavy)

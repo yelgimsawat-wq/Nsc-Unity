@@ -41,3 +41,18 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 4d1ca9a0cdd02f248b5ab5bd23851cfb, type: 3}
   blockHitVolume: 0.9
   blockHitPitch: {x: 1.3, y: 1.5}
+  comicBurst: 1
+  burstMaterial: {fileID: 2100000, guid: 5d1547c0217840aa9b7b4f02926fea85, type: 2}
+  spikeMaterial: {fileID: 2100000, guid: f247e58b24ab47a6bd2a7b0ae6122b34, type: 2}
+  mediumHitDamage: 18
+  burstSize: {x: 4, y: 6, z: 9}
+  burstLife: 0.2
+  burstShards: {x: 5, y: 10}
+  shardSpeed: 30
+  shardSize: 0.5
+  blockBurstScale: 0.55
+  strikeStreak: 1
+  streakMinSpeed: 3
+  legStreakMinSpeed: 4.5
+  streakTime: 0.16
+  streakWidth: 0.45

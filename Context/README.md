@@ -14,6 +14,7 @@
 | งานปิดแล้ว, Log เก่า, snapshot | [archive/](archive/) | เมื่อค้นประวัติเท่านั้น |
 | ทิศทางเกม: ฟีล Pacific Rim, ไอเดียความสนุก, ทางไปขาย (แยกตัดสินใจแล้ว/ยังเป็นไอเดีย) | [Game-Design.md](Game-Design.md) | งานที่เพิ่มหรือเปลี่ยน gameplay, ฉาก, บอส, UI |
 | ไอเดียจากสมุด 2026-11-13: ท่าร่วม, Spark, ร้าน waifu, ล็อบบี้ + ภาพสเก็ตช์ | [Design.md](Design.md) | งานเควส Q-20261113-* |
+| เอฟเฟกต์และ UI ที่มีอยู่ (ไฟล์/ค่า) + ต้นแบบอ้างอิงจากเกมอื่น | [Effects-and-UI.md](Effects-and-UI.md) | งานเอฟเฟกต์ ฟีลปะทะ กล้อง HUD หน้าจบ ร้าน ล็อบบี้ |
 | แผนที่โค้ด: อยากแก้อะไรเปิดไฟล์ไหน, path เก่า → ใหม่ | [Code-Map.md](Code-Map.md) | ก่อนหาไฟล์หรือสร้างไฟล์ใหม่ |
 | ภาพรวมโปรเจกต์, สถาปัตยกรรมโค้ด, conventions, คำสั่ง dev, pitfalls, MCP | [../CLAUDE.md](../CLAUDE.md) | ก่อนแก้โค้ดหรือ scene |
 | class diagram ก่อนจัดโฟลเดอร์ใหม่ 2026-12-22 (ที่อยู่ไฟล์ให้ดู Code-Map) | [../ArchitectureDiagram/uml/class-packages.drawio](../ArchitectureDiagram/uml/class-packages.drawio) | งานที่กระทบโครงสร้าง class |

@@ -25,7 +25,7 @@ namespace Nsc.Cinematics
 
         private RobotIKControl robot;
         private IKLimb[] limbs;
-        private ParticleSystem wind, clouds, dust;
+        private ParticleSystem wind, clouds;
         private AudioSource roar;              // เสียงลมกรรโชกตอนดิ่ง
         private AudioListener ear;             // หูของกล้องเล่น — ปิดไว้ระหว่างคัตซีน ให้ได้ยินจากมุมกล้องคัตซีน
         private Material softDot;
@@ -65,6 +65,7 @@ namespace Nsc.Cinematics
         private void Start()
         {
             data = AssemblyCutsceneData.Instance;
+            HitEffect.ComicSuppressed = true; // คัตซีนใช้เอฟเฟกต์เดิมของเกมเท่านั้น (ผู้ใช้สั่งเอาลายการ์ตูน/เส้นลมออก 2026-12-26)
             limbs = robot.Limbs;
             for (int i = 0; i < limbs.Length; i++)
                 Debug.Assert(data.snap[i] + data.seatTime < data.landStart, "[AssemblyCutscene] ชิ้นส่วนต้องเข้าที่ครบก่อนเริ่มลงพื้น");
@@ -164,55 +165,6 @@ namespace Nsc.Cinematics
             clouds.Play();
         }
 
-        // ฝุ่นวงแหวนตอนกระแทกพื้น: ก้อนฝุ่นทรายพุ่งออกรอบตัวเลียดพื้น แล้วหน่วงหยุดก่อนถึงกล้อง (~1 เท่าความสูงหุ่น) ไม่ฟุ้งบังท่า
-        private void BurstDust()
-        {
-            dust = new GameObject("LandingDust").AddComponent<ParticleSystem>();
-            dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            dust.transform.SetParent(transform, false);
-            dust.transform.position = Ground + Vector3.up * (height * 0.02f);
-            ParticleSystem.MainModule main = dust.main;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 3f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(height * 1.2f, height * 2.6f);
-            main.startSize = new ParticleSystem.MinMaxCurve(height * 0.08f, height * 0.18f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.62f, 0.44f, 0.45f), new Color(0.58f, 0.46f, 0.33f, 0.65f));
-            main.maxParticles = 400;
-            ParticleSystem.EmissionModule emission = dust.emission;
-            emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 280) });
-            ParticleSystem.ShapeModule shape = dust.shape;
-            shape.shapeType = ParticleSystemShapeType.Circle; // วงกลมนอนราบ พุ่งออกตามรัศมี
-            shape.radius = height * 0.15f;
-            shape.rotation = new Vector3(90f, 0f, 0f);
-            ParticleSystem.LimitVelocityOverLifetimeModule brake = dust.limitVelocityOverLifetime;
-            brake.enabled = true;
-            brake.drag = 2.5f; // ระยะไกลสุด ≈ ความเร็วต้น / 2.5 ≈ 1 เท่าความสูงหุ่น
-            ParticleSystem.VelocityOverLifetimeModule rise = dust.velocityOverLifetime;
-            rise.enabled = true;
-            rise.space = ParticleSystemSimulationSpace.World;
-            rise.x = new ParticleSystem.MinMaxCurve(0f, 0f);
-            rise.y = new ParticleSystem.MinMaxCurve(height * 0.01f, height * 0.05f); // ลอยต่ำ ไม่บังท่า
-            rise.z = new ParticleSystem.MinMaxCurve(0f, 0f);
-            ParticleSystem.SizeOverLifetimeModule grow = dust.sizeOverLifetime;
-            grow.enabled = true;
-            grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.5f, 1f, 1.5f));
-            ParticleSystem.RotationOverLifetimeModule spin = dust.rotationOverLifetime;
-            spin.enabled = true;
-            spin.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
-            ParticleSystem.ColorOverLifetimeModule fade = dust.colorOverLifetime;
-            fade.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                             new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.7f, 0.5f), new GradientAlphaKey(0f, 1f) });
-            fade.color = gradient;
-            var look = dust.GetComponent<ParticleSystemRenderer>();
-            look.material = softDot;
-            look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            dust.Play();
-        }
-
         private void Update()
         {
             if (!robot || !cam) { Destroy(gameObject); return; }
@@ -258,15 +210,17 @@ namespace Nsc.Cinematics
             if (Crossed(data.landStart + data.landAt)) // ทั้งตัวกระแทกพื้น: ฝุ่น + ภาพหยุดแวบ + ประกายไฟตรงที่หมัดปัก
             {
                 Vector3 fist = limbs[1].tip.position;
-                FootstepEffect.Play(Ground, 1f); // ฝุ่นขนาดปกติ — ใหญ่กว่านี้ฟุ้งขาวเต็มจอจนบังท่า
+                // ควันชุดเดียว = หมอกจางฟุ้งรอบเท้าสองข้าง (ผู้ใช้สั่ง 2026-12-26: ไม่เอาฝุ่นการ์ตูนก้อนทึบ ไม่ซ้อนละลอกสอง) — FootstepEffect.Play เหลือแค่เสียง/สั่น
+                FootstepEffect.Play(Ground, 1f, 0f);
                 HitEffect.Play(new Vector3(fist.x, Ground.y, fist.z), Vector3.up, 999f);
+                foreach (IKLimb limb in limbs)
+                    if (!limb.isArm) FootstepEffect.PlayLandingHaze(new Vector3(limb.tip.position.x, Ground.y, limb.tip.position.z));
                 CameraShake.Add(Ground, data.impactShake, data.impactShakeDuration); // พื้นสะเทือนต่อยาวๆ หลังกระแทก = ของหนักหลายพันตัน
                 CameraShake.KickFov(data.impactFovKick);
-                BurstDust();
             }
             if (Crossed(data.landStart + data.riseAt))   // ยันตัวลุก
             {
-                FootstepEffect.Play(Ground, 0.5f);
+                FootstepEffect.Play(Ground, 0.5f, 0f); // ไม่มีฝุ่นละลอกสอง
                 CameraShake.Add(Ground, data.riseShake, data.riseShakeDuration);
             }
         }
@@ -467,6 +421,7 @@ namespace Nsc.Cinematics
 
         private void OnDestroy()
         {
+            HitEffect.ComicSuppressed = false;
             // หูกลับไปที่กล้องเล่น (หูของกล้องคัตซีนหายไปพร้อมกล้อง) — ยกเว้น PlayerCam เปิดหูของตัวเองไปแล้วระหว่างคัตซีน
             // ไม่งั้นมีหู 2 ตัว Unity เตือนทุกเฟรม (เจอตอนเทสต์ลูป 2026-12-09)
             if (ear && !System.Array.Exists(FindObjectsByType<AudioListener>(FindObjectsSortMode.None),

@@ -275,6 +275,7 @@ namespace Nsc.BoneLimb
         private float[] swingT, swingLift;
         private bool[] airborne;              // เท้ายกอยู่ (ทุกเครื่องดูจากเป้า) — ใช้จับจังหวะเท้าลง
         private Vector3 lastBodyPos, leanVel;
+        private float[] footY, footFall;      // เป้าเท้าเฟรมก่อน / ความเร็วลงสูงสุดของก้าวนี้ (ทุกเครื่อง) — แรงฝุ่นก้าวเดิน
         private Vector3[] planted;            // ที่เท้าปักล่าสุด (ทุกเครื่อง) — ทิศก้าว = เท้าที่ลอยอยู่เทียบจุดนี้
         private Vector2 lean;
         private Vector3 bodyVel;
@@ -478,6 +479,8 @@ namespace Nsc.BoneLimb
             lastBodyPos = transform.position;
             planted = new Vector3[limbs.Length];
             for (int i = 0; i < limbs.Length; i++) planted[i] = limbs[i].target.position;
+            footY = new float[limbs.Length];
+            footFall = new float[limbs.Length];
             foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
                 if (t.name.EndsWith("Spine1")) { spine = t; spineRest = t.localRotation; spineRestHeight = transform.InverseTransformPoint(t.position).y; break; }
 
@@ -525,6 +528,7 @@ namespace Nsc.BoneLimb
             hpHandlers = new System.Action[limbs.Length];
             for (int i = 0; i < limbs.Length; i++)
             {
+                StrikeStreak.Attach(limbs[i]); // เส้นลมตามหมัด/ถีบ — ภาพล้วน ทุกเครื่อง
                 RobotLimb slot = robot ? robot.GetLimb((LimbSlot)i) : null;
                 attachments[i] = slot ? slot.Attachment : null;
                 slots[i] = slot ? slot.transform : null;
@@ -1078,9 +1082,12 @@ namespace Nsc.BoneLimb
                 float ground = GroundY(p);
                 bool up = p.y > ground + leg.RestHeight + 0.3f;
                 if (!up) planted[i] = p;
+                float fall = Time.deltaTime > 0f ? (footY[i] - p.y) / Time.deltaTime : 0f; // ความเร็วเป้าเท้าลง (m/s) — ไว้คุมแรงฝุ่นก้าว
+                footY[i] = p.y;
+                footFall[i] = airborne[i] && fall > 0f ? Mathf.Max(footFall[i], fall) : 0f;
                 if (airborne[i] && !up)
                 {
-                    if (weight.footstepEffect) FootstepEffect.Play(new Vector3(p.x, ground, p.z), 1f);
+                    if (weight.footstepEffect) FootstepEffect.PlayStep(new Vector3(p.x, ground, p.z), footFall[i]);
                     if (DrivesBody && weight.bodyFrequency > 0f) bodyVel.y -= weight.landingDip; // ยวบได้เฉพาะตอนตัวเป็นสปริง
                     CountStride(i, leg, p);
                 }
@@ -1318,11 +1325,12 @@ namespace Nsc.BoneLimb
             return true;
         }
 
-        // กระทืบ (เครื่องที่คุมขา): จอสั่นหนัก + ประกายไฟที่เท้า แล้วให้ Server ทำคลื่นกระแทก
+        // กระทืบ (เครื่องที่คุมขา): ควันฟุ้งรอบเท้า (เสียง/จอสั่นมาจาก DetectLandings ตอนเท้าลง) แล้วให้ Server ทำคลื่นกระแทก
+        // ผู้ใช้ 2026-12-26: เดินแล้วเหมือนมีระเบิด — ยกเท้าค้างเล็งเกิน stompHold ตอนเดินธรรมดาก็เข้าทางนี้ จึงไม่ใส่ประกายไฟ/ลายแตก
         private void Stomp(int i, Vector3 foot)
         {
             Vector3 ground = new Vector3(foot.x, GroundY(foot), foot.z);
-            HitEffect.Play(ground, Vector3.up, 45f);
+            FootstepEffect.PlayStompHaze(ground);
             if (Online && !IsServer) StompRpc(i, ground);
             else ServerStomp(i, ground);
         }

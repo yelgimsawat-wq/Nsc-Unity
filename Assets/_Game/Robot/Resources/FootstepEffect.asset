@@ -22,3 +22,25 @@ MonoBehaviour:
   footstepMinStrength: 0.45
   dustPrefab: {fileID: 6813416509558619124, guid: 3b7f2c753d435d647a80f1f047a113e3, type: 3}
   dustScale: 3
+  stepHaze: 1
+  stepHazeMaterial: {fileID: 2100000, guid: 2694966b10d8494dafe944c37874804e, type: 2}
+  stepHazeColor: {r: 0.8, g: 0.72, b: 0.6, a: 0.3}
+  stepHazePuffs: 9
+  stepHazeRadius: 1.2
+  stepHazeSize: {x: 2.8, y: 4.5}
+  stepHazeLife: {x: 0.8, y: 1.2}
+  stepHazeSpread: 1.6
+  stepHazeRise: 0.6
+  stepHazeMaxScreen: 0.18
+  landingHazeMaterial: {fileID: 2100000, guid: fe6a97b415184fb8b6b3a8f485409710, type: 2}
+  landingHazeColor: {r: 0.84, g: 0.77, b: 0.66, a: 0.85}
+  landingHazePuffs: 18
+  landingHazeRadius: 1.5
+  landingHazeSize: {x: 3.5, y: 5.5}
+  landingHazeLife: {x: 1.2, y: 1.6}
+  landingHazeSpread: 8
+  landingHazeRise: 0.6
+  landingHazeMaxScreen: 0.35
+  stompHazeScale: 0.45
+  impactHazeScale: 0.4
+  lightImpactHazeAlpha: 0.5
